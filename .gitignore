@@ -20,3 +20,4 @@ diagonal_series_terms_cython.pyx
 site.zip
 christol-nine-variable-direct.txt
 Christol's Conjecture Function.ipynb
+/docs_legacy/

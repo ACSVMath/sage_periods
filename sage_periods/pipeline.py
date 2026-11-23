@@ -30,8 +30,8 @@ def _prepare_coefficient_data(a, f):
 # Stage 1
 def compute_gauss_manin_connection(a,f,r,p,profile=None,degree_hint=None,staircase_keys=None,coefficient_data=None,certify=False):
     r"""
-    Compute the Gauss-Manin matrix $B$ for the map defined by closing $\rho_0$ under the map $\rho \mapsto [f^\delta \rho]_r$,
-    as described in Section 7.2 of Lairez 2016. Also returns the basis for the space and the projection of $a$ into this space.
+    Compute the Gauss-Manin matrix `B` for the map defined by closing `\rho_0` under the map `\rho \mapsto [f^\delta \rho]_r`,
+    as described in Section 7.2 of Lairez 2016. Also returns the basis for the space and the projection of `a` into this space.
 
     This function is typically called as a subroutine of ``compute_period_annihilator``.
 
@@ -39,7 +39,7 @@ def compute_gauss_manin_connection(a,f,r,p,profile=None,degree_hint=None,stairca
 
     * ``a`` -- A polynomial representing the numerator of the function under consideration.
     * ``f`` -- A square-free polynomial representing the square-free denominator of the function under consideration.
-    * ``r`` -- Order of the reduction $[\cdot]_r$ which we compute.
+    * ``r`` -- Order of the reduction `[\cdot]_r` which we compute.
     * ``p`` -- The characteristic of the field which we evaluate ``a`` and ``f`` into to do our reductions.
     * ``profile`` -- (Optional) A ``ProfileData`` object shared across primes and
       points. For ``r = 2``, controls recording and reuse of staircase lifts.
@@ -56,12 +56,14 @@ def compute_gauss_manin_connection(a,f,r,p,profile=None,degree_hint=None,stairca
 
     OUTPUT: 
     
-    * ``rho0``, ``basis``, ``B`` -- The projection of $a$, its basis $M$, and
+    * ``rho0``, ``basis``, ``B`` -- The projection of `a`, its basis `M`, and
       the Gauss-Manin matrix, as in Section 7.2 of Lairez 2016. If
       ``certify=True``, a fourth value gives the reconstructed cofactor
       dictionaries for the projection and matrix entries.
 
     EXAMPLES:
+
+    ::
 
         sage: from sage_periods.pipeline import compute_gauss_manin_connection
         sage: T = PolynomialRing(QQ, "t")
@@ -235,30 +237,32 @@ def _extend_echelon(basis, row):
 # Stage 2
 def compute_reductions_dependency(rho0,B,ensure_termination):
     r"""
-    Generates and computes a linear dependency among the $\rho_i$ as described in Section 7 of Lairez 2016.
+    Generates and computes a linear dependency among the `\rho_i` as described in Section 7 of Lairez 2016.
 
-    The matrix $\rho_0$ represents the reconstructed $\rho_0(t)$ with respect to a list of monomials $M$
-    in $GF(p)(t)[x_0...x_n,u,v]$, all of which have the form $p(x)u^{n+1}$ (i.e., represent top level forms). 
-    The matrix $B$ defines the map $m$ with respect to the basis ``M``.
+    The matrix `\rho_0` represents the reconstructed `\rho_0(t)` with respect to a list of monomials `M`
+    in `GF(p)(t)[x_0...x_n,u,v]`, all of which have the form `p(x)u^{n+1}` (i.e., represent top level forms).
+    The matrix `B` defines the map `m` with respect to the basis ``M``.
 
     This is an internal function for sage_periods, and is not meant to be called by the user.
 
     INPUT:
 
-    * ``rho0`` -- A Sage matrix over $GF(p)(t)$ representing the reconstructed class $\rho_0(t)$ in the basis $M$.
-    * ``B`` -- A square Sage matrix over $GF(p)(t)$ representing the connection action on that basis.
+    * ``rho0`` -- A Sage matrix over `GF(p)(t)` representing the reconstructed class `\rho_0(t)` in the basis `M`.
+    * ``B`` -- A square Sage matrix over `GF(p)(t)` representing the connection action on that basis.
     * ``ensure_termination`` -- If ``True``, calculate ranks exactly over
-      $\mathbb F_p(t)$. If ``False``, specialize to $\mathbb F_p$ and check rank there,
-      checking possible dependencies over $\mathbb F_p(t)$.
+      `\mathbb F_p(t)`. If ``False``, specialize to `\mathbb F_p` and check rank there,
+      checking possible dependencies over `\mathbb F_p(t)`.
 
     OUTPUT:
 
-    * ``Lp`` -- A Python list of polynomials in $GF(p)[t]$ giving a nontrivial linear dependency among the iterates
-      $\rho_0, \rho_1, \ldots$, with denominators cleared so that the result can be lifted across primes by CRT.
+    * ``Lp`` -- A Python list of polynomials in `GF(p)[t]` giving a nontrivial linear dependency among the iterates
+      `\rho_0, \rho_1, \ldots`, with denominators cleared so that the result can be lifted across primes by CRT.
 
     EXAMPLES:
 
     A nontrivial example.
+
+    ::
 
             sage: from sage_periods.pipeline import compute_reductions_dependency
             sage: K = PolynomialRing(GF(7), "t").fraction_field()
@@ -272,6 +276,8 @@ def compute_reductions_dependency(rho0,B,ensure_termination):
             [1, t + 1]
             
     A trivial example.
+
+    ::
 
             sage: K = PolynomialRing(GF(7), "t").fraction_field()
             sage: rho0 = matrix(K, [[1]])

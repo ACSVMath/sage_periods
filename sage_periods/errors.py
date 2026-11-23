@@ -15,6 +15,8 @@ class SagePeriodsError(Exception):
 
     TESTS:
 
+    ::
+
         sage: from sage_periods.errors import SagePeriodsError
         sage: str(SagePeriodsError('failed'))
         'failed'
@@ -29,6 +31,8 @@ class BadPrimeError(SagePeriodsError):
     The ``prime`` and ``stage`` attributes identify the failed attempt.
 
     TESTS:
+
+    ::
 
         sage: from sage_periods.errors import BadPrimeError
         sage: e = BadPrimeError('bad prime', 7, 'lifting')
@@ -46,6 +50,8 @@ class BadPrimeError(SagePeriodsError):
 
         TESTS:
 
+        ::
+
             sage: from sage_periods.errors import BadPrimeError
             sage: BadPrimeError('bad', 7, 'lifting').prime
             7
@@ -57,11 +63,15 @@ class BadPrimeError(SagePeriodsError):
 
 class NeedMorePrimesError(SagePeriodsError):
     r"""Signal that we either:
+
         - pruned out too many primes in CRT, or 
         - need more to rationally reconstruct. 
+
     So we should get more primes.
 
     TESTS:
+
+    ::
 
         sage: from sage_periods.errors import NeedMorePrimesError, SagePeriodsError
         sage: isinstance(NeedMorePrimesError('more primes'), SagePeriodsError)
@@ -71,6 +81,8 @@ class NeedMorePrimesError(SagePeriodsError):
         r"""Create error with explanatory ``message``.
 
         TESTS:
+
+        ::
 
             sage: from sage_periods.errors import NeedMorePrimesError
             sage: str(NeedMorePrimesError('more primes'))
@@ -86,6 +98,8 @@ class ReductionOrderTooSmallError(SagePeriodsError):
 
     TESTS:
 
+    ::
+
         sage: from sage_periods.errors import ReductionOrderTooSmallError
         sage: ReductionOrderTooSmallError('increase order', 2).r
         2
@@ -100,6 +114,8 @@ class ReductionOrderTooSmallError(SagePeriodsError):
 
         TESTS:
 
+        ::
+
             sage: from sage_periods.errors import ReductionOrderTooSmallError
             sage: str(ReductionOrderTooSmallError('increase order', 2))
             'increase order'
@@ -107,4 +123,3 @@ class ReductionOrderTooSmallError(SagePeriodsError):
         super().__init__(message)
         self.r = r
     pass
-

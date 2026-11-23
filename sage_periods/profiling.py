@@ -33,6 +33,8 @@ class ProfileData:
 
     EXAMPLES:
 
+    ::
+
         sage: from sage_periods.profiling import ProfileData
         sage: profile = ProfileData()
         sage: profile.state
@@ -61,6 +63,8 @@ class ProfileData:
 
         TESTS:
 
+        ::
+
             sage: from sage_periods.profiling import ProfileData
             sage: profile = ProfileData(state='recording')
             sage: profile.reset()
@@ -86,6 +90,8 @@ class ProfileData:
         * ``None``.
 
         TESTS:
+
+        ::
 
             sage: from sage_periods.profiling import ProfileData
             sage: source = ProfileData(state='recording'); target = ProfileData()
@@ -119,6 +125,8 @@ class ProfileData:
         * ``None``; this record may advance to ``"armed"``.
 
         TESTS:
+
+        ::
 
             sage: from sage_periods.profiling import ProfileData
             sage: P = ProfileData(state='recording')

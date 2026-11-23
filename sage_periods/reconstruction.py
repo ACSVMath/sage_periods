@@ -29,33 +29,35 @@ def cauchy_interp_rational_fn(K, pairs, criterion="total_degree"):
     - ``max_degree``:   minimize ``max(deg(num),deg(den))``
     - ``den_degree``:   minimize ``deg(den)`` then ``deg(num)``
 
-    The Cauchy interpolation occurs over $\mathbb{F}_p$, following von zur Gathen--Gerhard Section 5.8, Corollary 5.18.
+    The Cauchy interpolation occurs over `\mathbb{F}_p`, following von zur Gathen--Gerhard Section 5.8, Corollary 5.18.
 
     This is an internal function for sage_periods, and is not meant to be called by the user.
 
     INPUT:
 
-    * ``K`` -- A Sage fraction field, typically $GF(p)(t)$, in which the reconstructed function $h(t)$ lies.
-    * ``pairs`` -- An iterable of ``(u_i, v_i)`` pairs with each $v_i$ in $GF(p)$ and each $u_i$ coercible to $GF(p)$
-      (for example $u_i \in \mathbb Q$ with denominator not divisible by $p$).
+    * ``K`` -- A Sage fraction field, typically `GF(p)(t)`, in which the reconstructed function `h(t)` lies.
+    * ``pairs`` -- An iterable of ``(u_i, v_i)`` pairs with each `v_i` in `GF(p)` and each `u_i` coercible to `GF(p)`
+      (for example `u_i \in \mathbb Q` with denominator not divisible by `p`).
     * ``criterion`` -- (Optional) A string specifying how to choose the "best" admissible reconstruction among the EEA candidates.
       Supported values are ``total_degree``, ``max_degree``, and ``den_degree``.
 
     OUTPUT:
 
-    * ``h`` -- An element of $GF(p)(t)$ such that $h(u_i) = v_i$ for all sample pairs,
-      with $\deg(\mathrm{numer}) < k$ and $\deg(\mathrm{denom}) \leq \mathrm{len}(\mathrm{pairs})-k$ for some admissible $k$ if the reconstruction is solvable.
+    * ``h`` -- An element of `GF(p)(t)` such that `h(u_i) = v_i` for all sample pairs,
+      with `\deg(\mathrm{numer}) < k` and `\deg(\mathrm{denom}) \leq \mathrm{len}(\mathrm{pairs})-k` for some admissible `k` if the reconstruction is solvable.
       The gcd test from Cor. 5.18 excludes denominators vanishing at sample points.
       Polynomial interpolation (denominator 1) always supplies an admissible candidate.
 
     ASSUMPTIONS: (not checked or handled gracefully)
 
-    * None of the points $u_i$ have denominators divisible by $p$.
-    * The $u_i$ are distinct.
+    * None of the points `u_i` have denominators divisible by `p`.
+    * The `u_i` are distinct.
 
     EXAMPLES:
 
     A nontrivial example with an iterable of sample pairs:
+
+    ::
 
             sage: from sage_periods.reconstruction import cauchy_interp_rational_fn
             sage: K = PolynomialRing(GF(97), "t").fraction_field()
@@ -69,10 +71,14 @@ def cauchy_interp_rational_fn(K, pairs, criterion="total_degree"):
 
     A trivial example:
 
+    ::
+
             sage: cauchy_interp_rational_fn(K, [(ui, Fp(0)) for ui in u])
             0
 
     The denominator-degree criterion can choose a polynomial instead:
+
+    ::
 
             sage: cauchy_interp_rational_fn(K, pairs, criterion="den_degree").denominator()
             1
@@ -197,6 +203,8 @@ class ReconstructionData:
 
         EXAMPLES:
 
+        ::
+
             sage: from sage_periods.reconstruction import ReconstructionData
             sage: H = ReconstructionData()
             sage: H.first_tick = 5
@@ -240,6 +248,8 @@ def recon_add_rat(H,val,point,xkey):
 
     Nontrivial example:
 
+    ::
+
             sage: from sage_periods.reconstruction import ReconstructionData, recon_add_rat
             sage: K = PolynomialRing(GF(101), "t").fraction_field()
             sage: t = K.gen()
@@ -262,6 +272,8 @@ def recon_add_rat(H,val,point,xkey):
             True
             
     A trivial example.
+
+    ::
 
             sage: K = PolynomialRing(GF(5), "t").fraction_field()
             sage: F = K.base_ring()
@@ -402,6 +414,8 @@ def reconstruction_degree_hint(*matrices):
 
     EXAMPLES:
 
+    ::
+
         sage: from sage_periods.reconstruction import reconstruction_degree_hint
         sage: K = PolynomialRing(GF(7), 't').fraction_field()
         sage: reconstruction_degree_hint(matrix(K, [[1]]))
@@ -421,7 +435,7 @@ class CRTLifter:
     r"""
     Incremental Chinese-remainder accumulator for Stage 3.
 
-    Residue vectors over $GF(p)$ (one list of integers per prime) are folded in as they arrive:
+    Residue vectors over `GF(p)` (one list of integers per prime) are folded in as they arrive:
     each fold costs a single CRT step per entry, and each lift attempt is one rational
     reconstruction pass over the accumulated integers. Vectors are keyed by a hashable
     ``shape`` (e.g. a degree pattern), and only primes with identical shapes are combined.
@@ -433,6 +447,8 @@ class CRTLifter:
     EXAMPLES:
 
     A wrong-shape prime folded first does not affect the majority lift.
+
+    ::
 
             sage: from sage_periods.reconstruction import CRTLifter
             sage: L = CRTLifter()
@@ -449,6 +465,8 @@ class CRTLifter:
         r"""Create empty CRT accumulator.
 
         TESTS:
+
+        ::
 
             sage: from sage_periods.reconstruction import CRTLifter
             sage: CRTLifter().majority_primes()
@@ -473,6 +491,8 @@ class CRTLifter:
         * ``None``; the accumulator is updated in place.
 
         TESTS:
+
+        ::
 
             sage: from sage_periods.reconstruction import CRTLifter
             sage: L = CRTLifter(); L.fold(7, [1], ('one',))
@@ -511,6 +531,8 @@ class CRTLifter:
 
         TESTS:
 
+        ::
+
             sage: from sage_periods.reconstruction import CRTLifter
             sage: L = CRTLifter(); L.fold(7, [1], ('one',))
             sage: L._majority()[0]
@@ -529,6 +551,8 @@ class CRTLifter:
           has been folded yet or if rational reconstruction fails for some entry.
 
         TESTS:
+
+        ::
 
             sage: from sage_periods.reconstruction import CRTLifter
             sage: from sage_periods.errors import NeedMorePrimesError
@@ -562,6 +586,8 @@ class CRTLifter:
 
         TESTS:
 
+        ::
+
             sage: from sage_periods.reconstruction import CRTLifter
             sage: CRTLifter().class_of(7) is None
             True
@@ -574,6 +600,8 @@ class CRTLifter:
         An empty accumulator gives an empty frozenset.
 
         TESTS:
+
+        ::
 
             sage: from sage_periods.reconstruction import CRTLifter
             sage: L = CRTLifter(); L.fold(7, [1], ('one',))
@@ -589,9 +617,9 @@ class CRTLifter:
 
 def operator_residues(coeffs):
     r"""
-    Canonical residue vector of a modular operator, given as the Stage 2 coefficient list in $GF(p)[t]$.
+    Canonical residue vector of a modular operator, given as the Stage 2 coefficient list in `GF(p)[t]`.
 
-    The list is scaled so that the leading polynomial is monic in $t$, then flattened densely by degree.
+    The list is scaled so that the leading polynomial is monic in `t`, then flattened densely by degree.
     Returns ``(shape, ints)`` with ``shape = (length, degree tuple)``. Raises ``BadPrimeError``
     if the list is empty or its leading polynomial is zero.
 
@@ -599,7 +627,7 @@ def operator_residues(coeffs):
 
     INPUT:
 
-    * ``coeffs`` -- Dense modular operator coefficients in $GF(p)[t]$.
+    * ``coeffs`` -- Dense modular operator coefficients in `GF(p)[t]`.
 
     OUTPUT:
 
@@ -607,6 +635,8 @@ def operator_residues(coeffs):
       dense list of integer residues.
 
     EXAMPLES:
+
+    ::
 
             sage: from sage_periods.reconstruction import operator_residues
             sage: R7 = PolynomialRing(GF(7), "t"); t7 = R7.gen()
@@ -627,7 +657,7 @@ def operator_residues(coeffs):
 
 def operator_from_lift(t, shape, values):
     r"""
-    Rebuild the $\mathbb{Q}[t]$ coefficient list from ``operator_residues`` data
+    Rebuild the `\mathbb{Q}[t]` coefficient list from ``operator_residues`` data
     (``shape``, and the lifted rational ``values``).
 
     INPUT:
@@ -638,9 +668,11 @@ def operator_from_lift(t, shape, values):
 
     OUTPUT:
 
-    * A dense list of operator coefficients in $\mathbb Q[t]$.
+    * A dense list of operator coefficients in `\mathbb Q[t]`.
 
     EXAMPLES:
+
+    ::
 
             sage: from sage_periods.reconstruction import operator_from_lift
             sage: operator_from_lift("t", (3, (1, -1, 0)), [1/2, 1/3, 1])
@@ -672,6 +704,8 @@ def operator_residue_count(shape):
 
     TESTS:
 
+    ::
+
         sage: from sage_periods.reconstruction import operator_residue_count
         sage: operator_residue_count((3, (1, -1, 0)))
         3
@@ -681,11 +715,11 @@ def operator_residue_count(shape):
 
 
 def ratfun_residues(entries):
-    r"""Encode rational functions over $GF(p)(t)$ for CRT lifting.
+    r"""Encode rational functions over `GF(p)(t)` for CRT lifting.
 
     INPUT:
 
-    * ``entries`` -- Iterable of rational functions over one $GF(p)(t)$.
+    * ``entries`` -- Iterable of rational functions over one `GF(p)(t)`.
 
     OUTPUT:
 
@@ -693,6 +727,8 @@ def ratfun_residues(entries):
       and their dense integer coefficient lists.
 
     TESTS:
+
+    ::
 
         sage: from sage_periods.reconstruction import ratfun_residues
         sage: K = PolynomialRing(GF(7), 't').fraction_field(); t = K.gen()
@@ -722,9 +758,11 @@ def ratfuns_from_lift(t, shape, values):
 
     OUTPUT:
 
-    * A list of rational functions over $\mathbb Q(t)$.
+    * A list of rational functions over `\mathbb Q(t)`.
 
     TESTS:
+
+    ::
 
         sage: from sage_periods.reconstruction import ratfuns_from_lift
         sage: ratfuns_from_lift('t', ((1, 0),), [1, 1, 1])

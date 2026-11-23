@@ -19,6 +19,8 @@ class ReducedElement(NamedTuple):
 
     EXAMPLES:
 
+    ::
+
         sage: from sage_periods.poly_lin_alg import ReducedElement
         sage: R = PolynomialRing(QQ, ['x', 'y']); x, y = R.gens()
         sage: ReducedElement(x).cofactor is None
@@ -30,7 +32,7 @@ class ReducedElement(NamedTuple):
 
 class CofactorCombination:
     r"""
-    The cofactor $\sum_i c_i g_i$, stored as the coefficient vector $c$ over a
+    The cofactor `\sum_i c_i g_i`, stored as the coefficient vector `c` over a
     list ``gens`` of input cofactors shared by one echelonization, and
     expanded only on demand.
 
@@ -44,6 +46,8 @@ class CofactorCombination:
     * ``gens`` -- List of encoded polynomial cofactors.
 
     EXAMPLES:
+
+    ::
 
         sage: from sage_periods.poly_lin_alg import CofactorCombination
         sage: R = PolynomialRing(QQ, ['x', 'y']); x, y = R.gens()
@@ -63,6 +67,8 @@ class CofactorCombination:
 
         TESTS:
 
+        ::
+
             sage: from sage_periods.poly_lin_alg import CofactorCombination
             sage: c = CofactorCombination(vector(QQ, [1]), [PolynomialRing(QQ, ['x', 'y']).one()])
             sage: len(c.gens)
@@ -78,6 +84,8 @@ class CofactorCombination:
         * The sum of ``coeffs[i] * gens[i]``.
 
         TESTS:
+
+        ::
 
             sage: from sage_periods.poly_lin_alg import CofactorCombination
             sage: R = PolynomialRing(QQ, ['x', 'y']); x, y = R.gens()
@@ -110,6 +118,8 @@ def as_polynomial(cofactor):
 
     EXAMPLES:
 
+    ::
+
         sage: from sage_periods.poly_lin_alg import CofactorCombination, as_polynomial
         sage: R = PolynomialRing(QQ, ['x', 'y']); x, y = R.gens()
         sage: as_polynomial(CofactorCombination(vector(QQ, [1, 2]), [x, y]))
@@ -124,6 +134,7 @@ def echelonized_basis_poly(L, return_matrix=False, return_pivot_rows=False):
     r"""
     Return a (reduced) echelonized basis for a list of ``ReducedElement`` objects.
     That is:
+
     * For ``ReducedElement`` objects, use only the ``value`` columns as pivots,
       while applying row operations to both components.
 
@@ -153,6 +164,8 @@ def echelonized_basis_poly(L, return_matrix=False, return_pivot_rows=False):
     meant to be called by the user.
 
     EXAMPLES:
+
+    ::
 
         sage: from sage_periods.poly_lin_alg import ReducedElement, echelonized_basis_poly
         sage: R = PolynomialRing(QQ, ["x", "y"])
@@ -302,6 +315,8 @@ def linear_normal_form_p(L0, M, reduce):
     * The residual list of ``ReducedElement`` objects.
 
     EXAMPLES:
+
+    ::
 
         sage: from sage_periods.poly_lin_alg import ReducedElement, linear_normal_form_p
         sage: R = PolynomialRing(QQ, ["x", "y"])

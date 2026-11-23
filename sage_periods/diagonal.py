@@ -41,6 +41,8 @@ def normalize_diagonal_arguments(R, r = None, vari = None, Dt = None, t = None):
 
     EXAMPLES:
 
+    ::
+
         sage: from sage_periods.diagonal import normalize_diagonal_arguments
         sage: x, y = var('x y')
         sage: R, r, vari, Dt, t = normalize_diagonal_arguments(1/(1-x-y), [2, 1], [x, y])
@@ -127,6 +129,8 @@ def diagonal_to_period(R, r, vari , t):
 
     EXAMPLES:
 
+    ::
+
         sage: from sage_periods.diagonal import diagonal_to_period
         sage: x, y, t = var('x y t')
         sage: diagonal_to_period(1/(1-x-y), [1, 1], [x, y], t)
@@ -169,7 +173,7 @@ def diagonal_to_period(R, r, vari , t):
 def minimize_diagonal_annihilator(L, P, Q, r, t,ncpus=1):
     r"""
     Try to replace the annihilating operator ``L`` of the ``r``-diagonal of
-    $P/Q$ by a proper right factor, following Section 8.1 of Lairez: 
+    `P/Q` by a proper right factor, following Section 8.1 of Lairez:
     generate series terms of the diagonal (first using naive Taylor series expansion, 
     then generating terms from the diagonal recurrence induced by the operator),
     guess a smaller operator ``M`` with ``ore_algebra``, and certify it.
@@ -180,7 +184,7 @@ def minimize_diagonal_annihilator(L, P, Q, r, t,ncpus=1):
 
     If ``ore_algebra`` is unavailable, warn and return ``L`` unchanged.
 
-    !!! warning
+    .. WARNING::
     
         The returned operator, even if it is smaller, may or may not be minimal!
         All that is guaranteed is that it is a right factor of the input operator
@@ -192,7 +196,7 @@ def minimize_diagonal_annihilator(L, P, Q, r, t,ncpus=1):
     INPUT:
 
     * ``L`` -- An annihilating differential operator for the diagonal.
-    * ``P``, ``Q`` -- Numerator and denominator polynomials over $\mathbb Q$.
+    * ``P``, ``Q`` -- Numerator and denominator polynomials over `\mathbb Q`.
     * ``r`` -- Positive integer diagonal direction.
     * ``t`` -- Series variable (currently unused).
     * ``ncpus`` -- (Optional) Number of workers passed to ``ore_algebra.guess``.
@@ -202,6 +206,8 @@ def minimize_diagonal_annihilator(L, P, Q, r, t,ncpus=1):
     * A certified lower-order right factor when found; otherwise ``L``.
 
     EXAMPLES:
+
+    ::
 
         sage: from sage_periods.diagonal import minimize_diagonal_annihilator
         sage: from sage_periods import _is_ore_algebra_installed
@@ -316,11 +322,11 @@ def minimize_diagonal_annihilator(L, P, Q, r, t,ncpus=1):
 def diagonal_series_terms(P, Q, r, N):
     r"""
     Return the first ``N`` terms of the ``r``-diagonal of the power series
-    expansion of $P/Q$ at the origin, where $P$ and $Q$ are polynomials over
-    $\mathbb{Q}$ in the same variables and $Q(0) \neq 0$.
+    expansion of `P/Q` at the origin, where `P` and `Q` are polynomials over
+    `\mathbb{Q}` in the same variables and `Q(0) \neq 0`.
 
-    The expansion of $1/Q$ is computed layer by layer in the total degree,
-    pruning every exponent outside the box $\prod_i [0, (N-1) r_i]$: since
+    The expansion of `1/Q` is computed layer by layer in the total degree,
+    pruning every exponent outside the box `\prod_i [0, (N-1) r_i]`: since
     polynomial multiplication only increases exponents, no pruned monomial can
     contribute to a diagonal coefficient inside the box, so the computed terms
     are exact.
@@ -330,7 +336,7 @@ def diagonal_series_terms(P, Q, r, N):
 
     INPUT:
 
-    * ``P``, ``Q`` -- Polynomials over $\mathbb Q$ in the same variables, with $Q(0)\ne 0$.
+    * ``P``, ``Q`` -- Polynomials over `\mathbb Q` in the same variables, with `Q(0)\ne 0`.
     * ``r`` -- Positive integer diagonal direction.
     * ``N`` -- Number of coefficients, starting at degree zero.
 
@@ -339,6 +345,8 @@ def diagonal_series_terms(P, Q, r, N):
     * A list of ``N`` rational diagonal coefficients.
 
     EXAMPLES:
+
+    ::
 
         sage: from sage_periods.diagonal import diagonal_series_terms
         sage: A = PolynomialRing(QQ, ['x', 'y']); x, y = A.gens()
@@ -402,7 +410,7 @@ def diagonal_series_terms(P, Q, r, N):
 def _compress_invariant_poly(P, idx, m, Anew):
     """
     P is a polynomial invariant under x_idx -> zeta * x_idx.
-    Therefore every exponent of variable idx is divisible by $m$.
+    Therefore every exponent of variable idx is divisible by `m`.
     Replace x_idx^(m*k) by newvar^k.
     """
     new_gens = Anew.gens()
@@ -439,15 +447,15 @@ def first_coordinate_section(R, z1, m, u=None, vari=None):
     r"""
     Takes a symbolic rational function and returns its first-coordinate
     section, which is the subseries including only first-index entries
-    which are divisible by $m$. This is obtained by applying the $m$th root
-    of unity filter in the first coordinate to $R$.
+    which are divisible by `m`. This is obtained by applying the `m`th root
+    of unity filter in the first coordinate to `R`.
 
     INPUT:
 
     * ``R``   -- A symbolic rational function.
     * ``z1``  -- The variable to section.
     * ``m``   -- A positive integer.
-    * ``u``    -- (Optional) A replacement variable after sending $z_1^{mk} \mapsto u^k$. Defaults to ``z1``.
+    * ``u``    -- (Optional) A replacement variable after sending `z_1^{mk} \mapsto u^k`. Defaults to ``z1``.
     * ``vari`` -- (Optional) An ordered variable list. Defaults to ``sorted(R.variables())``.
 
     ASSUMPTIONS:
@@ -463,6 +471,8 @@ def first_coordinate_section(R, z1, m, u=None, vari=None):
 
     A nontrivial example.
 
+    ::
+
             sage: var('t x y')
             sage: F = 1/(1-x-y-x*y**3)
             sage: r=[2,3]
@@ -470,6 +480,8 @@ def first_coordinate_section(R, z1, m, u=None, vari=None):
             (y - 1)/(x*y^6 + 2*x*y^3 - y^2 + x + 2*y - 1)
 
     A trivial example.
+
+    ::
 
             sage: # If a constant is passed in, an error will be thrown.
             sage: first_coordinate_section(SR(1),x, 7)

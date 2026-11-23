@@ -16,23 +16,25 @@ class PeriodCertificate:
     INPUT:
 
     * ``a``, ``f`` -- the prepared homogeneous numerator and
-      denominator, as polynomials over $\mathbb Q(t)$;
+      denominator, as polynomials over `\mathbb Q(t)`;
     * ``basis_exponents`` -- the exponent vectors of the monomial basis
-      $\mathcal M$;
-    * ``rho0`` -- the coordinates of the reduction of $a\omega$ in
-      $\mathcal M$, over $\mathbb Q(t)$;
-    * ``B`` -- the matrix over $\mathbb Q(t)$ of the map
-      $\rho \mapsto [-f^{\delta}\rho]$ in the basis $\mathcal M$;
-    * ``beta0`` -- the encoded cofactor of the reduction of $a\omega$, as a
-      dictionary mapping exponent vectors of the auxiliary $u,v$-ring to
-      elements of $\mathbb Q(t)$;
+      `\mathcal M`;
+    * ``rho0`` -- the coordinates of the reduction of `a\omega` in
+      `\mathcal M`, over `\mathbb Q(t)`;
+    * ``B`` -- the matrix over `\mathbb Q(t)` of the map
+      `\rho \mapsto [-f^{\delta}\rho]` in the basis `\mathcal M`;
+    * ``beta0`` -- the encoded cofactor of the reduction of `a\omega`, as a
+      dictionary mapping exponent vectors of the auxiliary `u,v`-ring to
+      elements of `\mathbb Q(t)`;
     * ``gammas`` -- one such dictionary per basis monomial, the cofactor of
-      the reduction of $-f^{\delta}\mu\,\omega$;
+      the reduction of `-f^{\delta}\mu\,\omega`;
     * ``operator_coefficients`` -- the dense coefficient list
-      $[c_0, \dots, c_m]$ of the certified operator
-      $L = \sum_k c_k \delta^k$;
+      `[c_0, \dots, c_m]` of the certified operator
+      `L = \sum_k c_k \delta^k`;
 
     EXAMPLES:
+
+    ::
 
         sage: from sage_periods.certificates import PeriodCertificate
         sage: K = PolynomialRing(QQ, 't').fraction_field()
@@ -55,14 +57,14 @@ class PeriodCertificate:
 
 def verify_certificate(cert):
     r"""
-    Verify a ``PeriodCertificate`` ``cert`` by exact computation over $\mathbb Q(t)$.
+    Verify a ``PeriodCertificate`` ``cert`` by exact computation over `\mathbb Q(t)`.
 
     Check the initial reduction, each Gauss-Manin matrix column, and the
-    operator relation by exact arithmetic over $\mathbb Q(t)$.
+    operator relation by exact arithmetic over `\mathbb Q(t)`.
     
     A successful verification proves that the operator formed from
     ``cert.operator_coefficients`` annihilates all the periods of the
-    prepared fraction $a/f^{q}$. The proof does not rely on the algorithm
+    prepared fraction `a/f^{q}`. The proof does not rely on the algorithm
     that produced the certificate. This routine checks the coefficients in
     ``cert.operator_coefficients``; any separately minimized operator needs
     its own verification.
@@ -77,7 +79,9 @@ def verify_certificate(cert):
 
     EXAMPLES:
 
-    A hand-built certificate for the constant period of $1/(x_0x_1)$:
+    A hand-built certificate for the constant period of `1/(x_0x_1)`:
+
+    ::
 
         sage: from sage_periods.certificates import PeriodCertificate, verify_certificate
         sage: K.<t> = FractionField(PolynomialRing(QQ, 't'))

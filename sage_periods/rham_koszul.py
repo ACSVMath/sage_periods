@@ -37,12 +37,12 @@ from sage.misc.verbose import verbose, set_verbose
 @dataclass(slots=True)
 class RhamKoszulData:
     r"""
-    Container for the encoded Rham-Koszul reduction data attached to a homogeneous polynomial $f$.
+    Container for the encoded Rham-Koszul reduction data attached to a homogeneous polynomial `f`.
 
     Instances of this class store the auxiliary polynomial ring with variables
-    $u$ and $v$, the encoded Jacobian Gröbner basis implementing the
+    `u` and `v`, the encoded Jacobian Groebner basis implementing the
     Griffiths-Dwork step, the syzygy data used in the higher reductions, and
-    caches for the degree-sliced spaces $U^r_q$ and $W_{\downarrow}$.
+    caches for the degree-sliced spaces `U^r_q` and `W_{\downarrow}`.
     """
     f: object
     ring: object
@@ -89,13 +89,13 @@ class RhamKoszulData:
 
     def __init__(self,f,r=1,profile=None,staircase_keys=None,certify=False):
         r"""
-        Initialise the Rham-Koszul reduction context attached to a homogeneous polynomial $f$.
+        Initialise the Rham-Koszul reduction context attached to a homogeneous polynomial `f`.
 
         This is the setup phase for the reductions in Sections 4.3 and 7 of Lairez 2016.
-        It builds the encoded polynomial ring with auxiliary variables $u$, $v$,
+        It builds the encoded polynomial ring with auxiliary variables `u`, `v`,
         prepares the Jacobian ideal implementing the Griffiths-Dwork step, computes the
         relevant syzygy data, and initialises the caches that will later store the
-        degree-sliced spaces $U^r_q$ and $W_{\downarrow}$.
+        degree-sliced spaces `U^r_q` and `W_{\downarrow}`.
 
         INPUT:
 
@@ -111,6 +111,8 @@ class RhamKoszulData:
           needed by ``hom_reduce``, ``gauss_manin_helper``, and the other reduction routines.
 
         EXAMPLES:
+
+        ::
 
             sage: from sage_periods.rham_koszul import RhamKoszulData
             sage: R = PolynomialRing(QQ, ["x0", "x1"])
@@ -219,6 +221,8 @@ class RhamKoszulData:
 
         TESTS:
 
+        ::
+
             sage: from sage_periods.rham_koszul import RhamKoszulData
             sage: A = PolynomialRing(QQ, ['x0', 'x1']); x0, x1 = A.gens()
             sage: U = RhamKoszulData(x0**2 + x1**2)
@@ -317,9 +321,9 @@ def basis_syzygies(U, deg):
     r"""
     Return a degree slice of non-trivial syzygy space used in Algorithm 3 of Lairez 2016.
 
-    In the notation of Lairez, the faster recursion uses a complement $A_q$ of the
-    trivial syzygies $S'_q$ inside the full syzygy space $S_q$. This routine extracts
-    one homogeneous slice of that complement from the Gröbner basis data prepared
+    In the notation of Lairez, the faster recursion uses a complement `A_q` of the
+    trivial syzygies `S'_q` inside the full syzygy space `S_q`. This routine extracts
+    one homogeneous slice of that complement from the Groebner basis data prepared
     in the init method of ``RhamKoszulData``.
 
     INPUT:
@@ -351,6 +355,8 @@ def _syz_quotients(U, deg):
     * ``(quotients, syzlm_exps)`` as described above.
 
     TESTS:
+
+    ::
 
         sage: from sage_periods.rham_koszul import RhamKoszulData, _syz_quotients
         sage: A = PolynomialRing(QQ, ['x0', 'x1']); x0, x1 = A.gens()
@@ -431,11 +437,11 @@ _EXTERIOR_DERIVATIVE_COEFF_CUTOFF = 30
 
 def exterior_derivative(U, a):
     r"""
-    Compute the encoded exterior differential $d$ on the auxiliary representation.
+    Compute the encoded exterior differential `d` on the auxiliary representation.
 
-    The polynomial $a$ is interpreted in the $u, v$-encoding of forms, as a part of the
-    ``RhamKoszulData`` structure $U$. Splitting $a$ by powers of $v$ recovers the coefficients
-    of the form components, and the returned polynomial is the encoded image under $d$.
+    The polynomial `a` is interpreted in the `u, v`-encoding of forms, as a part of the
+    ``RhamKoszulData`` structure `U`. Splitting `a` by powers of `v` recovers the coefficients
+    of the form components, and the returned polynomial is the encoded image under `d`.
 
     This is an internal function for sage_periods, and is not 
     meant to be called by the user.
@@ -447,7 +453,7 @@ def exterior_derivative(U, a):
 
     OUTPUT:
 
-    * ``da`` -- A polynomial representing the top-form $d(a)$ in our encoded representation.
+    * ``da`` -- A polynomial representing the top-form `d(a)` in our encoded representation.
 
     ASSUMPTIONS:
 
@@ -456,6 +462,8 @@ def exterior_derivative(U, a):
     EXAMPLES:
 
     A nontrivial example.
+
+    ::
 
             sage: R = PolynomialRing(QQ, ["x0", "x1"])
             sage: x0, x1 = R.gens()
@@ -468,6 +476,8 @@ def exterior_derivative(U, a):
             
     A trivial example.
 
+    ::
+
             sage: R = PolynomialRing(QQ, ["x0", "x1"])
             sage: x0, x1 = R.gens()
             sage: f = x0**2 + x1**2
@@ -475,8 +485,10 @@ def exterior_derivative(U, a):
             sage: exterior_derivative(U, U.xring.zero())
             0 
 
-    This function is meant to be applied to $n$-forms. If you apply it
-    to, for instance, an $(n+1)$-form, it will not work correctly.
+    This function is meant to be applied to `n`-forms. If you apply it
+    to, for instance, an `(n+1)`-form, it will not work correctly.
+
+    ::
 
             sage: eta = 3*U.u**2 
             sage: # In form-land the output should be 0, but this will return eta itself.
@@ -528,8 +540,8 @@ def elementary_reduction_step(U, L0):
     r"""
     Perform one batched Griffiths-Dwork reduction step on the encoded family ``L0``.
 
-    Each element of ``L0`` is first reduced modulo the encoded Jacobian Gröbner basis
-    stored in ``U.jac``. The remaining $\beta$-part is then sent through
+    Each element of ``L0`` is first reduced modulo the encoded Jacobian Groebner basis
+    stored in ``U.jac``. The remaining `\beta`-part is then sent through
     ``exterior_derivative``, producing the next batch that appears in the recursive
     construction of the higher reductions.
 
@@ -551,6 +563,8 @@ def elementary_reduction_step(U, L0):
 
     A nontrivial example.
 
+    ::
+
             sage: from sage_periods.rham_koszul import RhamKoszulData, elementary_reduction_step
             sage: R = PolynomialRing(QQ, ["x0", "x1"])
             sage: x0, x1 = R.gens()
@@ -565,12 +579,14 @@ def elementary_reduction_step(U, L0):
             sage: L0[1].reduce(U.jac)
             v^2*x1
             sage: # These two encoded polynomials are already in normal form
-            sage: # modulo the Grobner basis of Jac, and exterior_derivative sends
+            sage: # modulo the Groebner basis of Jac, and exterior_derivative sends
             sage: # x0*v to u and x1*v^2 to u^2.
             sage: elementary_reduction_step(U, L0)
             [u, u^2]
             
     A trivial example.
+
+    ::
 
             sage: R = PolynomialRing(QQ, ["x0", "x1"])
             sage: x0, x1 = R.gens()
@@ -580,6 +596,8 @@ def elementary_reduction_step(U, L0):
             []
 
     A paired element also retains its cofactor:
+
+    ::
 
             sage: from sage_periods.poly_lin_alg import ReducedElement
             sage: from sage_periods.rham_koszul import elementary_reduction_step
@@ -614,15 +632,15 @@ def elementary_reduction_step(U, L0):
 
 def basis_U(U, r, q):
     r"""
-    Compute the degree $q$ slice $U^r_q$ used by the fast higher reduction $[]_r$.
+    Compute the degree `q` slice `U^r_q` used by the fast higher reduction `[]_r`.
 
-    This is a code-level refinement of the spaces $X^r_q$ from Section 4.3 of Lairez 2016.
-    Instead of storing the whole $X^r_q$ at once, the implementation keeps:
+    This is a code-level refinement of the spaces `X^r_q` from Section 4.3 of Lairez 2016.
+    Instead of storing the whole `X^r_q` at once, the implementation keeps:
 
     - ``basis_U(r, q)``: the exact degree ``q`` pivot part, and
-    - ``basisWdown(r, q)``: the strictly lower-degree tail (called $W_{\downarrow}$ here).
+    - ``basisWdown(r, q)``: the strictly lower-degree tail (called `W_{\downarrow}` here).
 
-    Together these two lists encode the same information needed from $X^r_q$ for the
+    Together these two lists encode the same information needed from `X^r_q` for the
     recursive reduction.
 
     This is an internal function for sage_periods, and is not meant to be called by the user.
@@ -642,6 +660,8 @@ def basis_U(U, r, q):
 
     A nontrivial example.
 
+    ::
+
             sage: from sage_periods.rham_koszul import RhamKoszulData, basis_U
             sage: R = PolynomialRing(QQ, ["x0", "x1"])
             sage: x0, x1 = R.gens()
@@ -658,6 +678,8 @@ def basis_U(U, r, q):
 
     A trivial example.
 
+    ::
+
             sage: R = PolynomialRing(QQ, ["x0", "x1"])
             sage: x0, x1 = R.gens()
             sage: f = x0^2 + x1^2
@@ -666,9 +688,9 @@ def basis_U(U, r, q):
             sage: U.basis_U[(0, 4)]
             []
 
-    !!! note
+    .. NOTE::
 
-        Technically [0] is not a basis, but this doesn't slow down futher computations.
+        Technically [0] is not a basis, but this doesn't affect futher computations.
 
     """
     
@@ -729,7 +751,7 @@ def _hom_reduce_helper(U, L, r):
     Recursive worker for ``hom_reduce``.
 
     Starting from the current top degree ``q``, the function repeatedly performs one batched GD step,
-    then eliminates the degree-``q`` component against the precomputed space $U^r_q$.
+    then eliminates the degree-``q`` component against the precomputed space `U^r_q`.
 
     INPUT:
 
@@ -744,6 +766,8 @@ def _hom_reduce_helper(U, L, r):
       its reduced encoded representatives.
 
     TESTS:
+
+    ::
 
         sage: from sage_periods.rham_koszul import RhamKoszulData, _hom_reduce_helper
         sage: from sage_periods.poly_lin_alg import ReducedElement
@@ -780,11 +804,11 @@ def _hom_reduce_helper(U, L, r):
 
 def hom_reduce(U, L, r):
     r"""
-    Reduce a list of homogeneous numerators modulo the higher reduction $[\cdot]_r$.
+    Reduce a list of homogeneous numerators modulo the higher reduction `[\cdot]_r`.
 
     This is the user-facing wrapper around the internal encoded recursion. It
     converts ordinary polynomials to the internal top-form representation, applies
-    the recursive reduction based on the precomputed $U^r_q$ spaces, and decodes the
+    the recursive reduction based on the precomputed `U^r_q` spaces, and decodes the
     result back to the original polynomial ring.
 
     This is an internal function for sage_periods, and is not 
@@ -805,6 +829,8 @@ def hom_reduce(U, L, r):
 
     A nontrivial example.
 
+    ::
+
             sage: from sage_periods.rham_koszul import RhamKoszulData, hom_reduce
             sage: R = PolynomialRing(QQ, ["x0", "x1"])
             sage: x0, x1 = R.gens()
@@ -818,6 +844,8 @@ def hom_reduce(U, L, r):
             [1, 0, 0]
             
     A trivial example.
+
+    ::
 
             sage: R = PolynomialRing(QQ, ["x0", "x1"])
             sage: x0, x1 = R.gens()
@@ -856,8 +884,8 @@ def gauss_manin_helper(U, der, L, ret=None):
 
     One works on the smallest monomially generated subspace stable under
     the reduction of the connection operator. Starting from the classes represented
-    by $L$, this routine constructs that monomial basis frontier-by-frontier, reduces
-    all images in batch, and returns both the action matrix and the projection of $L$
+    by `L`, this routine constructs that monomial basis frontier-by-frontier, reduces
+    all images in batch, and returns both the action matrix and the projection of `L`
     onto the resulting basis.
 
     This is an internal function for sage_periods, and is not 
@@ -866,7 +894,7 @@ def gauss_manin_helper(U, der, L, ret=None):
     INPUT:
 
     * ``U`` -- An ``RhamKoszulData`` object, passed "by reference" for cache reuse.
-    * ``der`` -- A polynomial in ``U.ring``, typically the evaluated $f^\delta$.
+    * ``der`` -- A polynomial in ``U.ring``, typically the evaluated `f^\delta`.
     * ``L`` -- A sequence of polynomials whose reduced classes generate the starting space.
     * ``ret`` -- An optional output record variable passed by reference.
 
@@ -881,13 +909,15 @@ def gauss_manin_helper(U, der, L, ret=None):
       * ``basis`` -- The monomial basis found by the closure process.
       * ``ebasis`` -- The exponent vectors of ``basis``.
       * ``proj`` -- The matrix expressing the reduced input classes in that basis.
-      * ``gm`` -- The matrix of the map $P \mapsto [-\mathrm{der} P]_r$ in that basis.
+      * ``gm`` -- The matrix of the map `P \mapsto [-\mathrm{der} P]_r` in that basis.
       * ``proj_cofactors`` -- Cofactors for the input projections, or ``None`` entries.
       * ``gm_cofactors`` -- Cofactors for the basis images under ``gm``, or ``None`` entries.
 
     EXAMPLES:
 
     A nontrivial example.
+
+    ::
 
             sage: from sage_periods.rham_koszul import RhamKoszulData, gauss_manin_helper
             sage: R = PolynomialRing(QQ, ["x0", "x1"])
@@ -915,12 +945,16 @@ def gauss_manin_helper(U, der, L, ret=None):
 
     With certification enabled, the cofactor lists contain encoded polynomials:
 
+    ::
+
             sage: U = RhamKoszulData(f, certify=True)
             sage: ret = gauss_manin_helper(U, R(1), [R(1)])
             sage: ret.proj_cofactors, ret.gm_cofactors
             ([0], [0])
 
     A trivial example.
+
+    ::
 
             sage: R = PolynomialRing(QQ, ["x0", "x1"])
             sage: x0, x1 = R.gens()

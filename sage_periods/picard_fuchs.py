@@ -38,7 +38,7 @@ from sage.misc.verbose import verbose, set_verbose
 
 def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, reduction_order = None, minimize = False, certify = False, minimize_denom_deg = None, ncpus = 1, ensure_termination = False):
     r"""
-    Given a symbolic rational function $R(x_1,...,x_d)$, compute a D-finite equation annihilating the $r$-diagonal of $R$.
+    Given a symbolic rational function `R(x_1,...,x_d)`, compute a D-finite equation annihilating the `r`-diagonal of `R`.
 
     INPUT:
 
@@ -48,7 +48,7 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
     * ``Dt`` -- (Optional) The name for the differential symbol in the output, taken as ``Dt`` by default.
     * ``t`` -- (Optional) The name for the variable in the output, taken as ``t`` by default.
     * ``reduction_order`` -- (Optional) The smallest order to start computing the modular Lairez reduction at. When ``None`` is passed in, a small order is selected
-     which is likely to give the best combination of small operator size and small runtime.
+      which is likely to give the best combination of small operator size and small runtime.
     * ``minimize`` -- (Optional) If ``True``, attempt to return a lower-order
       operator using ``OreAlgebra``'s recurrence guessing capabilities.
       Any replacement is verified to annihilate the diagonal and
@@ -70,7 +70,7 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
     OUTPUT:
 
     * ``L`` -- An element of the differential ``OreAlgebra`` in ``t`` and ``Dt``
-      that annihilates the $r$-diagonal of ``R``; without ``ore_algebra``, an
+      that annihilates the `r`-diagonal of ``R``; without ``ore_algebra``, an
       element of Sage's ``OrePolynomialRing`` over ``QQ[t]``. With
       ``minimize=True``, this may be a verified right divisor of the original
       operator.
@@ -82,6 +82,8 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
 
     Computing the main diagonal annihilator on a typical example.
 
+    ::
+
         sage: var('t x y')
         sage: F = 1/(1-x-y-x*y**3)
         sage: compute_diagonal_annihilator(F)
@@ -89,11 +91,15 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
 
     You can pass nonstandard directions with positive integer entries,
 
+    ::
+
         sage: r = [2,3]
         sage: compute_diagonal_annihilator(F,r=r,vari=[x,y])
         (243*t^8 - 810*t^7 + 837*t^6 - 2412*t^5 - 1779*t^4 - 202*t^3 + 27*t^2)*Dt^3 + (2187*t^7 - 4617*t^6 + 972*t^5 - 594*t^4 - 5661*t^3 - 1557*t^2 + 54*t)*Dt^2 + (4374*t^6 - 3888*t^5 - 4374*t^4 + 3168*t^3 + 2010*t^2 - 1296*t + 6)*Dt + 1458*t^5 + 486*t^4 - 1296*t^3 - 1368*t^2 + 750*t - 30
 
     and also different names for ``t`` and ``Dt``.
+
+    ::
 
         sage: var('z')
         sage: compute_diagonal_annihilator(F,r=r,vari=[x,y],t=z, Dt='Dz')
@@ -101,8 +107,10 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
 
     Certification returns the operator and a certificate. A reduction order
     can be selected explicitly, and denominator preprocessing can be disabled 
-     -- it's enabled by default. All three of these flags are independent of
+    -- it's enabled by default. All three of these flags are independent of
     one another.
+
+    ::
 
         sage: from sage_periods import verify_certificate
         sage: var('a b c')
@@ -115,6 +123,8 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
     With ``ore_algebra``, minimization may return the original operator if it
     finds no improvement.
 
+    ::
+
         sage: M = compute_diagonal_annihilator(G, reduction_order=2,  # optional - ore_algebra
         ....:     minimize_denom_deg=False, minimize=True)
         sage: M.order() <= L.order()  # optional - ore_algebra
@@ -122,6 +132,8 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
 
     Without ``ore_algebra``, the operator is a Sage ``OrePolynomial``. The
     import warning appears once when starting a session without that package:
+
+    ::
 
         sage: from sage_periods import compute_diagonal_annihilator
         Warning: 'ore_algebra' is not installed. Operators will be output as dense univariate OrePolynomials in Q[t][Dt]. Some features may be disabled.
@@ -137,7 +149,7 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
         sage: M.parent()
         Ore Polynomial Ring in Dt over Univariate Polynomial Ring in t over Rational Field twisted by d/dt
 
-    !!! warning
+    .. WARNING::
 
         Sage's ``OrePolynomial`` does not reliably apply a differential
         operator when called on a polynomial, such as ``L(t^2 + 2*t - 3)``,
@@ -208,24 +220,24 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
     
 def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False, minimize_denom_deg = None, ncpus = 1, ensure_termination=False):
     r"""
-    Given a symbolic rational function $R(t,x_1,...,x_n)$, compute a D-finite equation 
-    annihilating the period integrals (i.e., residues) of $R$ with respect to $x_1,...,x_n$.
+    Given a symbolic rational function `R(t,x_1,...,x_n)`, compute a D-finite equation
+    annihilating the period integrals (i.e., residues) of `R` with respect to `x_1,...,x_n`.
 
     INPUT:
 
-    * ``R`` -- A rational function in $\mathbb{Q}(t)(x_1,...,x_n)$, either an element of ``SymbolicRing`` or the Fraction Field over a Multivariate Polynomial Ring in variables including $t$.
-    * ``t`` -- A variable (either symbolic or a generator) appearing in `R` which names the output.
+    * ``R`` -- A rational function in `\mathbb{Q}(t)(x_1,...,x_n)`, either an element of ``SymbolicRing`` or the Fraction Field over a Multivariate Polynomial Ring in variables including `t`.
+    * ``t`` -- A variable (either symbolic or a generator) appearing in ``R`` which names the output.
     * ``Dt`` -- A string used to name the operator for differentiation with respect to ``t``.
     * ``reduction_order`` -- (Optional) The smallest order to start computing the modular Lairez reduction at. When ``None`` is passed in, a small order is selected
-     which is likely to give the best combination of small operator size and small runtime.
+      which is likely to give the best combination of small operator size and small runtime.
     * ``certify`` -- If ``True``, return an operator and its verified partial certificate.
     * ``minimize_denom_deg`` -- (Optional) Torus (monomial) change of variables lowering the 
       denominator degree before the reduction pipeline. ``None`` (default): walk
-      only over the variables $x_i$ dividing the denominator of ``R``; then the
+      only over the variables `x_i` dividing the denominator of ``R``; then the
       output still annihilates the periods of ``R`` over all cycles (does nothing
-      when no $x_i$ divides the denominator). ``True``: walk over all
-      $x_i$; the output is then only guaranteed to annihilate periods over
-      cycles in the torus $(\mathbb{C}^*)^n$ (e.g. residues, diagonals,
+      when no `x_i` divides the denominator). ``True``: walk over all
+      `x_i`; the output is then only guaranteed to annihilate periods over
+      cycles in the torus `(\mathbb{C}^*)^n` (e.g. residues, diagonals,
       constant terms). ``False``: disabled.
     * ``ncpus`` -- (Optional) Parameter specifying number of CPU cores to use for
       multiprocessing.
@@ -245,6 +257,8 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
 
     Computing a period annihilator for a typical example.
 
+    ::
+
             sage: var('t x y')
             sage: F = (1+y*x+t)/(1-x*t+x/y)
             sage: compute_period_annihilator(F,t,'Dt')
@@ -252,10 +266,14 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
 
     The result may change significantly depending on which variable is treated as the paramater.
 
+    ::
+
             sage: compute_period_annihilator(F,x,'Dx')
             x*Dx + 1
 
     Another example, taken from Lairez 2016.
+
+    ::
 
             sage: # Apery example 
             sage: var('w z t')
@@ -265,8 +283,10 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
 
     Certification returns the operator and a certificate. A reduction order
     can be selected explicitly, and denominator preprocessing can be disabled 
-     -- it's enabled by default. All three of these flags are independent of
+    -- it's enabled by default. All three of these flags are independent of
     one another.
+
+    ::
 
             sage: from sage_periods import verify_certificate
             sage: G = 1/(1-t*x*y)
@@ -278,6 +298,8 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
     Without ``ore_algebra``, the operator is a Sage ``OrePolynomial``. The
     import warning appears once when starting a session without that package:
 
+    ::
+
         sage: from sage_periods import compute_period_annihilator
         Warning: 'ore_algebra' is not installed. Operators will be output as dense univariate OrePolynomials in Q[t][Dt]. Some features may be disabled.
         sage: var('t x y')
@@ -288,7 +310,7 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
         sage: L.parent()
         Ore Polynomial Ring in Dx over Univariate Polynomial Ring in x over Rational Field twisted by d/dx
 
-    !!! warning
+    .. WARNING::
 
         Sage's ``OrePolynomial`` does not reliably apply a differential
         operator when called on a polynomial, such as ``L(x^2 + 2*x - 3)``,
@@ -299,10 +321,10 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
 
 
 
-    !!! note
+    .. NOTE::
 
-        In the case where $R$ and $t$ are elements of a ``FractionField``, this function will create ``SymbolicRing`` variables corresponding to
-        the variables of $R$ and $t$. But these symbolic variables may be shadowed by their fraction field counterparts.
+        In the case where `R` and `t` are elements of a ``FractionField``, this function will create ``SymbolicRing`` variables corresponding to
+        the variables of `R` and `t`. But these symbolic variables may be shadowed by their fraction field counterparts.
 
     """
 

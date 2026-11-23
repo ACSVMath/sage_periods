@@ -27,14 +27,14 @@ def compute_homogenization(R, k=None, t = None, homog_var = None):
 
     INPUT:
 
-    * ``R`` -- An element of the SymbolicRing or an element of $F(t)(x_1,...,x_n)$ where
-        $F$ is an algebraic extension of $\mathbb{Q}$.
+    * ``R`` -- An element of the SymbolicRing or an element of `F(t)(x_1,...,x_n)` where
+        `F` is an algebraic extension of `\mathbb{Q}`.
     * ``k`` -- (Optional) An integer specifying the degree in which to homogenize ``R``. If not
-        provided, ``k`` is taken to be $-n-1$, where $n$ is the
+        provided, ``k`` is taken to be `-n-1`, where `n` is the
         number of variables appearing in ``R`` other than the parameter ``t``.
     * ``t`` -- (Optional) An element of the ``SymbolicRing`` defining the parameter when ``R`` is symbolic.
     * ``homog_var`` -- (Optional) If provided, this is the variable used to homogenize.
-        If ``R`` is symbolic, this variable should not appear in ``R``. Unused if ``R`` is an element of $F(t)(x_1,...,x_n)$,
+        If ``R`` is symbolic, this variable should not appear in ``R``. Unused if ``R`` is an element of `F(t)(x_1,...,x_n)`,
         where homogenization occurs with respect to the last generator of the ring.
 
     ASSUMPTIONS:
@@ -45,12 +45,14 @@ def compute_homogenization(R, k=None, t = None, homog_var = None):
     OUTPUT:
 
     * The homogenization of ``R(t)`` in degree ``k`` with homogenizing variable ``homog_var``.
-      Concretely, if $R = R(x_1, ..., x_n, t)$ and ``homog_var = h``, then the result is 
-      $h^k R(x_1/h, ..., x_n/h)$. If ``R`` is symbolic, then so is the output.
+      Concretely, if `R = R(x_1, ..., x_n, t)` and ``homog_var = h``, then the result is
+      `h^k R(x_1/h, ..., x_n/h)`. If ``R`` is symbolic, then so is the output.
 
     EXAMPLES:
 
     If the input *is* symbolic, you must pass in the parameter and homogenization variable.
+
+    ::
 
             sage: var('t x y')
             sage: F = 1/(1-t*x*y + y**2)
@@ -59,7 +61,9 @@ def compute_homogenization(R, k=None, t = None, homog_var = None):
             ...
             AssertionError: You must provide t and homog_var if R is in the Symbolic Ring.
 
-    By default, the homogenization has degree $-n-1$
+    By default, the homogenization has degree `-n-1`
+
+    ::
 
             sage: var('h')
             sage: compute_homogenization(F,t=t,homog_var=h)
@@ -67,13 +71,17 @@ def compute_homogenization(R, k=None, t = None, homog_var = None):
 
     but you can change this by passing a value for ``k``.
 
+    ::
+
             sage: compute_homogenization(F,k=5,t=t,homog_var=h)
             -h^5/(t*x*y/h^2 - y^2/h^2 - 1)
             sage: compute_homogenization(F,k=-5,t=t,homog_var=h)
             -1/(h^5*(t*x*y/h^2 - y^2/h^2 - 1))
             
-    You can also pass in an element of $\mathbb{Q}(t)(x_0,...,x_n)$. Here, the parameter is extracted as the 
-    generator of the base ring and the homogenization variable is $x_n$.
+    You can also pass in an element of `\mathbb{Q}(t)(x_0,...,x_n)`. Here, the parameter is extracted as the
+    generator of the base ring and the homogenization variable is `x_n`.
+
+    ::
 
             sage: K = QQ[t].fraction_field()
             sage: A = K[x,y,h].fraction_field()
@@ -85,6 +93,8 @@ def compute_homogenization(R, k=None, t = None, homog_var = None):
             1/((-t)*x*y*h + y^2*h + h^3)
 
     In the non-symbolic case you should not pass in values for ``t`` or ``homog_var``.
+
+    ::
 
             sage: compute_homogenization(F_frac,t=t,homog_var = A.gens()[2])
             Traceback (most recent call last):
@@ -112,16 +122,16 @@ def compute_homogenization(R, k=None, t = None, homog_var = None):
 
 def compute_prepared_fraction(R,t = None):
     r"""
-    Given a rational function $R$, either symbolic or in $F(t)(x_0,...,x_n)$ 
-    with $F$ a finite algebraic extension of $\mathbb{Q}$, return polynomials $a$ 
-    and $f$ and integer $q$ such that $R = a/f^q$. 
+    Given a rational function `R`, either symbolic or in `F(t)(x_0,...,x_n)`
+    with `F` a finite algebraic extension of `\mathbb{Q}`, return polynomials `a`
+    and `f` and integer `q` such that `R = a/f^q`.
 
-    Note that $f$ and $a$ may not be coprime, but $f$ is squarefree.
+    Note that `f` and `a` may not be coprime, but `f` is squarefree.
 
     INPUT:
 
-    * ``R`` -- An element of the symbolic ring or $F(t)(x_0,...,x_n)$ with $F$ 
-        a finite algebraic extension of $\mathbb{Q}$.
+    * ``R`` -- An element of the symbolic ring or `F(t)(x_0,...,x_n)` with `F`
+        a finite algebraic extension of `\mathbb{Q}`.
     *   ``t`` -- (Optional) A symbolic variable which is the parameter of ``R``, when ``R`` is symbolic.
 
     OUTPUT:
@@ -133,6 +143,8 @@ def compute_prepared_fraction(R,t = None):
     EXAMPLES:
 
     If the input is symbolic, you must pass in the parameter ``t``.
+
+    ::
 
             sage: var('t x y')
             sage: F = 1/(1-t*x*y + y**2)
@@ -146,6 +158,8 @@ def compute_prepared_fraction(R,t = None):
 
     Like ``compute_homogenization``, the user is allowed to pass in an element
     of a fraction field.
+
+    ::
 
             sage: var('h')
             sage: K = QQ[t].fraction_field()
@@ -223,6 +237,8 @@ def minimize_denominator_degree(R, xgens, rounds=3, concurrent=10, time_cap=30.0
     * A transformed rational integrand, or ``R`` if no improvement is found.
 
     EXAMPLES:
+
+    ::
 
         sage: from sage_periods.preparation import minimize_denominator_degree
         sage: A = PolynomialRing(QQ, ['x', 'y']); x, y = A.gens()
@@ -310,6 +326,8 @@ def _min_exponent(exps):
 
     TESTS:
 
+    ::
+
         sage: from sage_periods.preparation import _min_exponent
         sage: _min_exponent(((2, 3), (1, 5)))
         (1, 3)
@@ -319,9 +337,9 @@ def _min_exponent(exps):
 
 def _denominator_degree(st, torus):
     r"""
-    Total degree of the reduced denominator of $h/\prod_{torus} x_i$, where
+    Total degree of the reduced denominator of `h/\prod_{torus} x_i`, where
     ``st = (num_exps, den_exps)`` are the Laurent supports of a coprime
-    numerator/denominator pair $P, Q$ of $h$.
+    numerator/denominator pair `P, Q` of `h`.
     ``torus`` is a tuple of 0s and 1s marking which polynomial-ring variables 
     are in ``xgens`` (of ``minimize_denominator_degree``).
 
@@ -330,6 +348,8 @@ def _denominator_degree(st, torus):
     * The resulting denominator's total degree.
 
     TESTS:
+
+    ::
 
         sage: from sage_periods.preparation import _denominator_degree
         sage: _denominator_degree(((((0, 0),), ((1, 0),))), (0, 0))
@@ -348,7 +368,7 @@ def probe_reduction_order(a, f, ensure_termination, ncpus=None, profile=None, co
 
     INPUT:
 
-    * ``a``, ``f`` -- Prepared homogeneous numerator and denominator over $\mathbb Q(t)$.
+    * ``a``, ``f`` -- Prepared homogeneous numerator and denominator over `\mathbb Q(t)`.
     * ``ensure_termination`` -- If ``True``, use exact rank checks in Stage 2.
     * ``ncpus`` -- (Optional) Accepted for compatibility; currently unused.
     * ``profile`` -- (Optional) ``ProfileData`` updated if order 2 is selected.
@@ -360,6 +380,8 @@ def probe_reduction_order(a, f, ensure_termination, ncpus=None, profile=None, co
       operator coefficients indexed by prime, and a reconstruction scheduling hint.
 
     EXAMPLES:
+
+    ::
 
         sage: from sage_periods.preparation import probe_reduction_order
         sage: K = PolynomialRing(QQ, 't').fraction_field()
@@ -517,4 +539,3 @@ def _probe_reduction_order_helper(a, f, r, ensure_termination, first_prime=None,
                 return None
 
             raise
-
