@@ -123,8 +123,6 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
     Without ``ore_algebra``, the operator is a Sage ``OrePolynomial``. The
     import warning appears once when starting a session without that package:
 
-    .. code-block:: text
-
         sage: from sage_periods import compute_diagonal_annihilator
         Warning: 'ore_algebra' is not installed. Operators will be output as dense univariate OrePolynomials in Q[t][Dt]. Some features may be disabled.
         sage: var('t x y')
@@ -279,8 +277,6 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
 
     Without ``ore_algebra``, the operator is a Sage ``OrePolynomial``. The
     import warning appears once when starting a session without that package:
-
-    .. code-block:: text
 
         sage: from sage_periods import compute_period_annihilator
         Warning: 'ore_algebra' is not installed. Operators will be output as dense univariate OrePolynomials in Q[t][Dt]. Some features may be disabled.

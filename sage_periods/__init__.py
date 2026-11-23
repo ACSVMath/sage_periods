@@ -33,4 +33,4 @@ __all__ = [
     "verify_certificate"
 ]
 
-# TODO for v0.2.0: Add "minimize", for a general series guessing routine, to the user-level API?
+# TODO for v0.2.0 and beyond: Add "minimize", for a general series guessing routine, to the user-level API

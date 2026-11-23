@@ -16,16 +16,16 @@ class PeriodCertificate:
     INPUT:
 
     * ``a``, ``f`` -- the prepared homogeneous numerator and
-      denominator, as polynomials over $\QQ(t)$;
+      denominator, as polynomials over $\mathbb Q(t)$;
     * ``basis_exponents`` -- the exponent vectors of the monomial basis
       $\mathcal M$;
     * ``rho0`` -- the coordinates of the reduction of $a\omega$ in
-      $\mathcal M$, over $\QQ(t)$;
-    * ``B`` -- the matrix over $\QQ(t)$ of the map
+      $\mathcal M$, over $\mathbb Q(t)$;
+    * ``B`` -- the matrix over $\mathbb Q(t)$ of the map
       $\rho \mapsto [-f^{\delta}\rho]$ in the basis $\mathcal M$;
     * ``beta0`` -- the encoded cofactor of the reduction of $a\omega$, as a
       dictionary mapping exponent vectors of the auxiliary $u,v$-ring to
-      elements of $\QQ(t)$;
+      elements of $\mathbb Q(t)$;
     * ``gammas`` -- one such dictionary per basis monomial, the cofactor of
       the reduction of $-f^{\delta}\mu\,\omega$;
     * ``operator_coefficients`` -- the dense coefficient list
@@ -55,10 +55,10 @@ class PeriodCertificate:
 
 def verify_certificate(cert):
     r"""
-    Verify a ``PeriodCertificate`` ``cert`` by exact computation over $\QQ(t)$.
+    Verify a ``PeriodCertificate`` ``cert`` by exact computation over $\mathbb Q(t)$.
 
     Check the initial reduction, each Gauss-Manin matrix column, and the
-    operator relation by exact arithmetic over $\QQ(t)$.
+    operator relation by exact arithmetic over $\mathbb Q(t)$.
     
     A successful verification proves that the operator formed from
     ``cert.operator_coefficients`` annihilates all the periods of the

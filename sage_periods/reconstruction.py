@@ -638,7 +638,7 @@ def operator_from_lift(t, shape, values):
 
     OUTPUT:
 
-    * A dense list of operator coefficients in $\QQ[t]$.
+    * A dense list of operator coefficients in $\mathbb Q[t]$.
 
     EXAMPLES:
 
@@ -722,7 +722,7 @@ def ratfuns_from_lift(t, shape, values):
 
     OUTPUT:
 
-    * A list of rational functions over $\QQ(t)$.
+    * A list of rational functions over $\mathbb Q(t)$.
 
     TESTS:
 

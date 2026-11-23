@@ -83,8 +83,6 @@ class RhamKoszulData:
     wdown_liftlms: dict = field(default_factory=dict)
     emod: object | None = None
     basis: object | None = None
-    # Linearized engine
-    eng: object | None = None
     # For staircase caching   
     filtered_quotients: dict = field(default_factory=dict)
     staircase_keys: object | None = None
@@ -148,7 +146,6 @@ class RhamKoszulData:
         self.xring = R
         self.tox = tox
         self.fromx = fromx
-        self.eng=None
         self.profile=profile
         self.staircase_keys=staircase_keys
         self.filtered_quotients={}
@@ -940,8 +937,6 @@ def gauss_manin_helper(U, der, L, ret=None):
             []
             
     """
-    # IF you ever decide to bring back linear_closure.py, this would be
-    # the correct place for entrypoint into its version of gauss_manin_helper
     basis = []
     basis_set = set()
     gm = []

@@ -192,7 +192,7 @@ def minimize_diagonal_annihilator(L, P, Q, r, t,ncpus=1):
     INPUT:
 
     * ``L`` -- An annihilating differential operator for the diagonal.
-    * ``P``, ``Q`` -- Numerator and denominator polynomials over $\QQ$.
+    * ``P``, ``Q`` -- Numerator and denominator polynomials over $\mathbb Q$.
     * ``r`` -- Positive integer diagonal direction.
     * ``t`` -- Series variable (currently unused).
     * ``ncpus`` -- (Optional) Number of workers passed to ``ore_algebra.guess``.
@@ -330,7 +330,7 @@ def diagonal_series_terms(P, Q, r, N):
 
     INPUT:
 
-    * ``P``, ``Q`` -- Polynomials over $\QQ$ in the same variables, with $Q(0)\ne 0$.
+    * ``P``, ``Q`` -- Polynomials over $\mathbb Q$ in the same variables, with $Q(0)\ne 0$.
     * ``r`` -- Positive integer diagonal direction.
     * ``N`` -- Number of coefficients, starting at degree zero.
 

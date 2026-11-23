@@ -348,7 +348,7 @@ def probe_reduction_order(a, f, ensure_termination, ncpus=None, profile=None, co
 
     INPUT:
 
-    * ``a``, ``f`` -- Prepared homogeneous numerator and denominator over $\QQ(t)$.
+    * ``a``, ``f`` -- Prepared homogeneous numerator and denominator over $\mathbb Q(t)$.
     * ``ensure_termination`` -- If ``True``, use exact rank checks in Stage 2.
     * ``ncpus`` -- (Optional) Accepted for compatibility; currently unused.
     * ``profile`` -- (Optional) ``ProfileData`` updated if order 2 is selected.

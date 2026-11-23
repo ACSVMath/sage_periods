@@ -16,3 +16,7 @@ Operator Minimality Comparison.ipynb
 /tests/
 Partial Certificate Testing.ipynb
 diagonal_series_terms_cython.pyx
+/site/
+site.zip
+christol-nine-variable-direct.txt
+Christol's Conjecture Function.ipynb

@@ -12,6 +12,31 @@ icon: lucide/book-open
       show_source: true
       members_order: source
 
+::: sage_periods.certificates
+    options:
+      show_source: true
+      members_order: source
+
+::: sage_periods.diagonal
+    options:
+      show_source: true
+      members_order: source
+
+::: sage_periods.preparation
+    options:
+      show_source: true
+      members_order: source
+
+::: sage_periods.pipeline
+    options:
+      show_source: true
+      members_order: source
+
+::: sage_periods.profiling
+    options:
+      show_source: true
+      members_order: source
+
 <!-- members:
   - compute_diagonal_annihilator
   - compute_period_annihilator
@@ -37,7 +62,7 @@ icon: lucide/book-open
       members_order: source
 
 
-::: sage_periods.helpers
+::: sage_periods.errors
     options:
       show_source: true
       members_order: source

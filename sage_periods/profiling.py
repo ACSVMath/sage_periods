@@ -1,4 +1,4 @@
-r"""(Generalized) Syzygy profiling, compatible with both polynomial and linear engines."""
+r"""Data and helpers for syzygy profiling, as described in Section 4.3 of Lairez 2016."""
 from dataclasses import dataclass
 
 
