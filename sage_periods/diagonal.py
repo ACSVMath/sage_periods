@@ -21,9 +21,9 @@ from sage.misc.verbose import verbose
 
 def normalize_diagonal_arguments(R, r = None, vari = None, Dt = None, t = None):
     r"""
-    Runs input validation of arguments passed into ``compute_diagonal_annihilator``,
+    Runs input validation of arguments passed into :func:`~sage_periods.picard_fuchs.compute_diagonal_annihilator`,
     then makes sure that all of ``R,r,vari,Dt,t`` are defined and of the correct 
-    format to be processed by ``diagonal_to_period``.
+    format to be processed by :func:`~sage_periods.diagonal.diagonal_to_period`.
 
     INPUT:
 

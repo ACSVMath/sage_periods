@@ -33,7 +33,7 @@ def compute_gauss_manin_connection(a,f,r,p,profile=None,degree_hint=None,stairca
     Compute the Gauss-Manin matrix `B` for the map defined by closing `\rho_0` under the map `\rho \mapsto [f^\delta \rho]_r`,
     as described in Section 7.2 of Lairez 2016. Also returns the basis for the space and the projection of `a` into this space.
 
-    This function is typically called as a subroutine of ``compute_period_annihilator``.
+    This function is typically called as a subroutine of :func:`~sage_periods.picard_fuchs.compute_period_annihilator`.
 
     INPUT:
 
@@ -41,7 +41,7 @@ def compute_gauss_manin_connection(a,f,r,p,profile=None,degree_hint=None,stairca
     * ``f`` -- A square-free polynomial representing the square-free denominator of the function under consideration.
     * ``r`` -- Order of the reduction `[\cdot]_r` which we compute.
     * ``p`` -- The characteristic of the field which we evaluate ``a`` and ``f`` into to do our reductions.
-    * ``profile`` -- (Optional) A ``ProfileData`` object shared across primes and
+    * ``profile`` -- (Optional) A :class:`~sage_periods.profiling.ProfileData` object shared across primes and
       points. For ``r = 2``, controls recording and reuse of staircase lifts.
     
     * ``degree_hint`` -- (Optional) A sample count before the first reconstruction

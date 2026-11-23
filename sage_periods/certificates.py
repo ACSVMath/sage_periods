@@ -1,4 +1,4 @@
-r"""Code for creation and verification of partial certificates, a la Section 7.3 of Lairez"""
+r"""Code for creation and verification of partial certificates, as described in Section 7.3 of Lairez 2016"""
 
 from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
 from sage.arith.functions import lcm
@@ -57,7 +57,7 @@ class PeriodCertificate:
 
 def verify_certificate(cert):
     r"""
-    Verify a ``PeriodCertificate`` ``cert`` by exact computation over `\mathbb Q(t)`.
+    Verify a :class:`~sage_periods.certificates.PeriodCertificate` ``cert`` by exact computation over `\mathbb Q(t)`.
 
     Check the initial reduction, each Gauss-Manin matrix column, and the
     operator relation by exact arithmetic over `\mathbb Q(t)`.
@@ -71,7 +71,7 @@ def verify_certificate(cert):
 
     INPUT:
 
-    * ``cert`` -- A ``PeriodCertificate``.
+    * ``cert`` -- A :class:`~sage_periods.certificates.PeriodCertificate`.
 
     OUTPUT:
 

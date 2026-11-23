@@ -8,13 +8,13 @@ from sage.matrix.special import identity_matrix
 class ReducedElement(NamedTuple):
     r"""Pair a polynomial value with an optional encoded cofactor.
 
-    A tracked cofactor is a polynomial or a ``CofactorCombination``; read it
-    with ``as_polynomial``.
+    A tracked cofactor is a polynomial or a :class:`~sage_periods.poly_lin_alg.CofactorCombination`; read it
+    with :func:`~sage_periods.poly_lin_alg.as_polynomial`.
 
     INPUT:
 
     * ``value`` -- Encoded polynomial value.
-    * ``cofactor`` -- (Optional) Encoded polynomial or ``CofactorCombination``;
+    * ``cofactor`` -- (Optional) Encoded polynomial or :class:`~sage_periods.poly_lin_alg.CofactorCombination`;
       ``None`` means untracked.
 
     EXAMPLES:
@@ -37,7 +37,7 @@ class CofactorCombination:
     expanded only on demand.
 
     Expanding every echelon row would make each cofactor dense over all
-    cofactor monomials of the slice; ``linear_normal_form_p`` instead combines
+    cofactor monomials of the slice; :func:`~sage_periods.poly_lin_alg.linear_normal_form_p` instead combines
     the coefficient vectors and expands once per target.
 
     INPUT:
@@ -110,7 +110,7 @@ def as_polynomial(cofactor):
 
     INPUT:
 
-    * ``cofactor`` -- An encoded polynomial or ``CofactorCombination``.
+    * ``cofactor`` -- An encoded polynomial or :class:`~sage_periods.poly_lin_alg.CofactorCombination`.
 
     OUTPUT:
 
@@ -132,15 +132,15 @@ def as_polynomial(cofactor):
 
 def echelonized_basis_poly(L, return_matrix=False, return_pivot_rows=False):
     r"""
-    Return a (reduced) echelonized basis for a list of ``ReducedElement`` objects.
+    Return a (reduced) echelonized basis for a list of :class:`~sage_periods.poly_lin_alg.ReducedElement` objects.
     That is:
 
-    * For ``ReducedElement`` objects, use only the ``value`` columns as pivots,
+    * For :class:`~sage_periods.poly_lin_alg.ReducedElement` objects, use only the ``value`` columns as pivots,
       while applying row operations to both components.
 
     INPUT:
 
-    * ``L`` -- A list of ``ReducedElement`` objects.
+    * ``L`` -- A list of :class:`~sage_periods.poly_lin_alg.ReducedElement` objects.
     * ``return_matrix`` -- (Optional) Boolean. If ``True``, return their 
         coefficient matrix (value columns first) instead of the element list.
     * ``return_pivot_rows`` -- (Optional) Boolean. If ``True``, also return
@@ -152,7 +152,7 @@ def echelonized_basis_poly(L, return_matrix=False, return_pivot_rows=False):
       reduction pipeline this is ``U.xring = GF(p)[u,v,x_0,...]``.
     * A tracked cofactor is an encoded n-form in that same ring, not a list
       of coefficients in the original polynomial ring.
-    * Inputs are all ``ReducedElement`` objects.
+    * Inputs are all :class:`~sage_periods.poly_lin_alg.ReducedElement` objects.
 
     OUTPUT:
 
@@ -295,24 +295,24 @@ def linear_normal_form_p(L0, M, reduce):
     r"""
     Cancel an echelon basis's pivot monomials in each target.
 
-    ``L0`` and ``M`` contain ``ReducedElement`` objects of the same cofactor
+    ``L0`` and ``M`` contain :class:`~sage_periods.poly_lin_alg.ReducedElement` objects of the same cofactor
     mode. Value coefficients determine each subtraction and the same
     subtraction is applied to cofactors. If ``reduce`` is true,
     echelonize the residual family before returning it.
 
-    When all of ``M`` carries ``CofactorCombination`` cofactors over one
+    When all of ``M`` carries :class:`~sage_periods.poly_lin_alg.CofactorCombination` cofactors over one
     generator list, the subtractions are summed on the coefficient vectors
     and each target's cofactor is expanded once.
 
     INPUT:
 
-    * ``L0`` -- A list of target ``ReducedElement`` objects, updated in place.
-    * ``M`` -- An echelonized list of ``ReducedElement`` objects, representing an echelonized basis to reduce against.
+    * ``L0`` -- A list of target :class:`~sage_periods.poly_lin_alg.ReducedElement` objects, updated in place.
+    * ``M`` -- An echelonized list of :class:`~sage_periods.poly_lin_alg.ReducedElement` objects, representing an echelonized basis to reduce against.
     * ``reduce`` -- If ``True``, echelonize the residual list before returning it.
 
     OUTPUT:
 
-    * The residual list of ``ReducedElement`` objects.
+    * The residual list of :class:`~sage_periods.poly_lin_alg.ReducedElement` objects.
 
     EXAMPLES:
 

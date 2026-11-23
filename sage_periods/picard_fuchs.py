@@ -59,7 +59,7 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
       With ``minimize=True``, the partial certificate proves the original operator;
       the minimization routine verifies the returned right divisor separately.
     * ``minimize_denom_deg`` -- (Optional) Torus change-of-variables preprocessing
-      lowering the denominator degree (see ``compute_period_annihilator``); can
+      lowering the denominator degree (see :func:`~sage_periods.picard_fuchs.compute_period_annihilator`); can
       greatly speed up computation. ``None`` (default) and ``True`` both apply it
       over all torus variables, ``False`` disables it.
     * ``ncpus`` -- (Optional) Parameter specifying number of CPU cores to use for
@@ -75,7 +75,7 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
       ``minimize=True``, this may be a verified right divisor of the original
       operator.
     * If ``certify=True``, return ``(L, cert)`` instead. The verified
-      ``PeriodCertificate`` ``cert`` proves the original operator; when
+      :class:`~sage_periods.certificates.PeriodCertificate` ``cert`` proves the original operator; when
       ``minimize=True``, the returned right divisor is verified during minimization.
 
     EXAMPLES:
@@ -250,7 +250,7 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
       that annihilates the specified periods of ``R``; without
       ``ore_algebra``, an element of Sage's ``OrePolynomialRing`` over ``QQ[t]``.
     * If ``certify=True``, return ``(L, cert)`` instead, where ``cert`` is a
-      verified ``PeriodCertificate`` for ``L``.
+      verified :class:`~sage_periods.certificates.PeriodCertificate` for ``L``.
 
 
     EXAMPLES:
@@ -615,7 +615,7 @@ def _operator_from_coefficients(Alg, Dt, L_coeffs):
 
 
 def _assemble_certificate(a, f, Alg, Dt, lift_result):
-    r"""Build the operator and its ``PeriodCertificate`` from a certified Stage-3 lift."""
+    r"""Build the operator and its :class:`~sage_periods.certificates.PeriodCertificate` from a certified Stage-3 lift."""
     L_coeffs, lifted_cert_entries, basis_sig, supports = lift_result
     # Build operator
     deq = _operator_from_coefficients(Alg, Dt, L_coeffs)

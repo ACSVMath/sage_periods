@@ -9,9 +9,9 @@ class ProfileData:
     and evaluation points, used to speed up computation of the Gauss-Manin
     connection at reduction order ``r = 2``.
 
-    A single instance is created in ``compute_period_annihilator`` and is read
-    and modified in place by the probe, ``compute_gauss_manin_connection`` and
-    ``RhamKoszulData``.  All stored monomial data are exponent tuples, so the
+    A single instance is created in :func:`~sage_periods.picard_fuchs.compute_period_annihilator` and is read
+    and modified in place by the probe, :func:`~sage_periods.pipeline.compute_gauss_manin_connection` and
+    :class:`~sage_periods.rham_koszul.RhamKoszulData`.  All stored monomial data are exponent tuples, so the
     profile is independent of the coefficient field and can be shared across
     primes.
 
@@ -83,7 +83,7 @@ class ProfileData:
 
         INPUT:
 
-        * ``other`` -- A ``ProfileData`` instance.
+        * ``other`` -- A :class:`~sage_periods.profiling.ProfileData` instance.
 
         OUTPUT:
 
@@ -113,7 +113,7 @@ class ProfileData:
         successful evaluation point modulo ``prime``, and arms the profile when
         it agrees with the previous candidate.
 
-        Similar in spirit to ``recon_add_rat``.
+        Similar in spirit to :func:`~sage_periods.reconstruction.recon_add_rat`.
 
         INPUT:
 

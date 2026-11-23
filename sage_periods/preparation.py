@@ -156,7 +156,7 @@ def compute_prepared_fraction(R,t = None):
             sage: compute_prepared_fraction(F,t)
             (-1, t*x*y - y^2 - 1, 1)
 
-    Like ``compute_homogenization``, the user is allowed to pass in an element
+    Like :func:`~sage_periods.preparation.compute_homogenization`, the user is allowed to pass in an element
     of a fraction field.
 
     ::
@@ -341,7 +341,7 @@ def _denominator_degree(st, torus):
     ``st = (num_exps, den_exps)`` are the Laurent supports of a coprime
     numerator/denominator pair `P, Q` of `h`.
     ``torus`` is a tuple of 0s and 1s marking which polynomial-ring variables 
-    are in ``xgens`` (of ``minimize_denominator_degree``).
+    are in ``xgens`` (of :func:`~sage_periods.preparation.minimize_denominator_degree`).
 
     OUTPUT:
 
@@ -371,7 +371,7 @@ def probe_reduction_order(a, f, ensure_termination, ncpus=None, profile=None, co
     * ``a``, ``f`` -- Prepared homogeneous numerator and denominator over `\mathbb Q(t)`.
     * ``ensure_termination`` -- If ``True``, use exact rank checks in Stage 2.
     * ``ncpus`` -- (Optional) Accepted for compatibility; currently unused.
-    * ``profile`` -- (Optional) ``ProfileData`` updated if order 2 is selected.
+    * ``profile`` -- (Optional) :class:`~sage_periods.profiling.ProfileData` updated if order 2 is selected.
     * ``coefficient_data`` -- (Optional) Tables from ``_prepare_coefficient_data(a, f)``.
 
     OUTPUT:

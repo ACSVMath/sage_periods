@@ -172,7 +172,7 @@ class ReconstructionData:
 
         OUTPUT:
 
-        * ``None`` -- This initializes the ``ReconstructionData`` instance in place.
+        * ``None`` -- This initializes the :class:`~sage_periods.reconstruction.ReconstructionData` instance in place.
         """
         self.vals = {}
         self.recons = {}
@@ -199,7 +199,7 @@ class ReconstructionData:
 
         OUTPUT:
 
-        * ``None`` -- This resets the ``ReconstructionData`` instance in place.
+        * ``None`` -- This resets the :class:`~sage_periods.reconstruction.ReconstructionData` instance in place.
 
         EXAMPLES:
 
@@ -233,7 +233,7 @@ def recon_add_rat(H,val,point,xkey):
 
     INPUT:
 
-    * ``H`` -- A ``ReconstructionData`` instance storing the state of the current evaluation/interpolation reconstruction.
+    * ``H`` -- A :class:`~sage_periods.reconstruction.ReconstructionData` instance storing the state of the current evaluation/interpolation reconstruction.
       Its value ``first_tick``, if set, schedules the first reconstruction attempt.
     * ``val`` -- A tuple of evaluated Sage matrices.
     * ``point`` -- The evaluation point of the parameter at which ``val`` was computed.
@@ -547,7 +547,7 @@ class CRTLifter:
         OUTPUT:
 
         * ``(shape, values, primes)`` with ``values`` a list of rationals and ``primes``
-          the frozenset of primes in that class. Raises ``NeedMorePrimesError`` if no prime
+          the frozenset of primes in that class. Raises :class:`~sage_periods.errors.NeedMorePrimesError` if no prime
           has been folded yet or if rational reconstruction fails for some entry.
 
         TESTS:
@@ -620,7 +620,7 @@ def operator_residues(coeffs):
     Canonical residue vector of a modular operator, given as the Stage 2 coefficient list in `GF(p)[t]`.
 
     The list is scaled so that the leading polynomial is monic in `t`, then flattened densely by degree.
-    Returns ``(shape, ints)`` with ``shape = (length, degree tuple)``. Raises ``BadPrimeError``
+    Returns ``(shape, ints)`` with ``shape = (length, degree tuple)``. Raises :class:`~sage_periods.errors.BadPrimeError`
     if the list is empty or its leading polynomial is zero.
 
     This is an internal function for sage_periods, and is not meant to be called by the user.
@@ -657,13 +657,13 @@ def operator_residues(coeffs):
 
 def operator_from_lift(t, shape, values):
     r"""
-    Rebuild the `\mathbb{Q}[t]` coefficient list from ``operator_residues`` data
+    Rebuild the `\mathbb{Q}[t]` coefficient list from :func:`~sage_periods.reconstruction.operator_residues` data
     (``shape``, and the lifted rational ``values``).
 
     INPUT:
 
     * ``t`` -- Parameter variable name.
-    * ``shape`` -- Shape returned by ``operator_residues``.
+    * ``shape`` -- Shape returned by :func:`~sage_periods.reconstruction.operator_residues`.
     * ``values`` -- Lifted rational coefficients in residue order.
 
     OUTPUT:
@@ -692,11 +692,11 @@ def operator_from_lift(t, shape, values):
 
 
 def operator_residue_count(shape):
-    r"""Count residues described by an ``operator_residues`` shape.
+    r"""Count residues described by an :func:`~sage_periods.reconstruction.operator_residues` shape.
 
     INPUT:
 
-    * ``shape`` -- ``(length, degree_tuple)`` from ``operator_residues``.
+    * ``shape`` -- ``(length, degree_tuple)`` from :func:`~sage_periods.reconstruction.operator_residues`.
 
     OUTPUT:
 
@@ -748,12 +748,12 @@ def ratfun_residues(entries):
 
 
 def ratfuns_from_lift(t, shape, values):
-    r"""Decode rational functions lifted from ``ratfun_residues`` data.
+    r"""Decode rational functions lifted from :func:`~sage_periods.reconstruction.ratfun_residues` data.
 
     INPUT:
 
     * ``t`` -- Parameter variable name.
-    * ``shape`` -- Degree pairs from ``ratfun_residues``.
+    * ``shape`` -- Degree pairs from :func:`~sage_periods.reconstruction.ratfun_residues`.
     * ``values`` -- Lifted rational coefficients in residue order.
 
     OUTPUT:

@@ -101,14 +101,14 @@ class RhamKoszulData:
 
         * ``f`` -- A homogeneous multivariate polynomial.
         * ``r`` -- The reduction order to be used later for ``[]_r``.
-        * ``profile`` -- (Optional) Shared ``ProfileData`` for reduction order 2 profiling.
+        * ``profile`` -- (Optional) Shared :class:`~sage_periods.profiling.ProfileData` for reduction order 2 profiling.
         * ``staircase_keys`` -- (Optional) Set containing derivative staircase cache keys, updated throughout the computation.
         * ``certify`` -- (Optional) If ``True``, track reduction cofactors.
 
         OUTPUT:
 
-        * ``U`` -- A record ``U`` of type ``RhamKoszulData`` containing all data
-          needed by ``hom_reduce``, ``gauss_manin_helper``, and the other reduction routines.
+        * ``U`` -- A record ``U`` of type :class:`~sage_periods.rham_koszul.RhamKoszulData` containing all data
+          needed by :func:`~sage_periods.rham_koszul.hom_reduce`, :func:`~sage_periods.rham_koszul.gauss_manin_helper`, and the other reduction routines.
 
         EXAMPLES:
 
@@ -235,7 +235,7 @@ class RhamKoszulData:
 @dataclass(slots=True)
 class RKGaussManinData:
     r"""
-    Container for the finite-dimensional data returned by ``gauss_manin_helper``.
+    Container for the finite-dimensional data returned by :func:`~sage_periods.rham_koszul.gauss_manin_helper`.
 
     Its fields store the monomial basis closed under the reduced connection action,
     the corresponding exponent vectors, the projection of the starting classes onto
@@ -324,12 +324,12 @@ def basis_syzygies(U, deg):
     In the notation of Lairez, the faster recursion uses a complement `A_q` of the
     trivial syzygies `S'_q` inside the full syzygy space `S_q`. This routine extracts
     one homogeneous slice of that complement from the Groebner basis data prepared
-    in the init method of ``RhamKoszulData``.
+    in the init method of :class:`~sage_periods.rham_koszul.RhamKoszulData`.
 
     INPUT:
 
     * ``U`` -- The reduction context record produced by initialization of
-      ``RhamKoszulData`` class.
+      :class:`~sage_periods.rham_koszul.RhamKoszulData` class.
     * ``deg`` -- An integer specifying the polynomial degree slice to extract.
 
     OUTPUT:
@@ -342,7 +342,7 @@ def basis_syzygies(U, deg):
 
 def _syz_quotients(U, deg):
     r"""
-    Return the cached staircase enumeration underlying ``basis_syzygies``:
+    Return the cached staircase enumeration underlying :func:`~sage_periods.rham_koszul.basis_syzygies`:
     a list of pairs ``(quotient_exponent, syzygy_index)`` describing the
     degree ``deg`` staircase lifts, together with the leading monomial
     exponents of the syzygy generators.
@@ -402,7 +402,7 @@ def _syz_quotients(U, deg):
 
 def _basis_syzygies_with_lms(U, deg):
     r"""
-    Same as ``basis_syzygies`` but also returns the leading monomial exponent
+    Same as :func:`~sage_periods.rham_koszul.basis_syzygies` but also returns the leading monomial exponent
     of each returned lift.
 
     When ``U.profile_active`` is set, only the lifts whose leading monomial
@@ -440,7 +440,7 @@ def exterior_derivative(U, a):
     Compute the encoded exterior differential `d` on the auxiliary representation.
 
     The polynomial `a` is interpreted in the `u, v`-encoding of forms, as a part of the
-    ``RhamKoszulData`` structure `U`. Splitting `a` by powers of `v` recovers the coefficients
+    :class:`~sage_periods.rham_koszul.RhamKoszulData` structure `U`. Splitting `a` by powers of `v` recovers the coefficients
     of the form components, and the returned polynomial is the encoded image under `d`.
 
     This is an internal function for sage_periods, and is not 
@@ -448,7 +448,7 @@ def exterior_derivative(U, a):
 
     INPUT:
 
-    * ``U`` -- A ``RhamKoszulData`` structure.
+    * ``U`` -- A :class:`~sage_periods.rham_koszul.RhamKoszulData` structure.
     * ``a`` -- A polynomial, interpreted in the ``u``, ``v`` encoding of forms.
 
     OUTPUT:
@@ -542,7 +542,7 @@ def elementary_reduction_step(U, L0):
 
     Each element of ``L0`` is first reduced modulo the encoded Jacobian Groebner basis
     stored in ``U.jac``. The remaining `\beta`-part is then sent through
-    ``exterior_derivative``, producing the next batch that appears in the recursive
+    :func:`~sage_periods.rham_koszul.exterior_derivative`, producing the next batch that appears in the recursive
     construction of the higher reductions.
 
     This is an internal function for sage_periods, and is not 
@@ -550,8 +550,8 @@ def elementary_reduction_step(U, L0):
 
     INPUT:
 
-    * ``U`` -- A ``RhamKoszulData`` object containing the encoded Jacobian data.
-    * ``L0`` -- A Python list of encoded polynomials or ``ReducedElement`` pairs in
+    * ``U`` -- A :class:`~sage_periods.rham_koszul.RhamKoszulData` object containing the encoded Jacobian data.
+    * ``L0`` -- A Python list of encoded polynomials or :class:`~sage_periods.poly_lin_alg.ReducedElement` pairs in
       ``U.xring`` to be reduced in batch.
 
     OUTPUT:
@@ -647,7 +647,7 @@ def basis_U(U, r, q):
 
     INPUT:
 
-    * ``U`` -- An ``RhamKoszulData`` object, holding our Rham-Koszul complex / reduction data.
+    * ``U`` -- An :class:`~sage_periods.rham_koszul.RhamKoszulData` object, holding our Rham-Koszul complex / reduction data.
     * ``r`` -- A non-negative integer specifying the order of the higher reduction.
     * ``q`` -- An integer specifying the degree of the slice taken.
 
@@ -748,15 +748,15 @@ def basis_U(U, r, q):
 
 def _hom_reduce_helper(U, L, r):
     r"""
-    Recursive worker for ``hom_reduce``.
+    Recursive worker for :func:`~sage_periods.rham_koszul.hom_reduce`.
 
     Starting from the current top degree ``q``, the function repeatedly performs one batched GD step,
     then eliminates the degree-``q`` component against the precomputed space `U^r_q`.
 
     INPUT:
 
-    * ``U`` -- A ``RhamKoszulData`` object carrying the cached reduction data.
-    * ``L`` -- A mutable list of encoded ``ReducedElement`` pairs in ``U.xring``.
+    * ``U`` -- A :class:`~sage_periods.rham_koszul.RhamKoszulData` object carrying the cached reduction data.
+    * ``L`` -- A mutable list of encoded :class:`~sage_periods.poly_lin_alg.ReducedElement` pairs in ``U.xring``.
       It is modified in place.
     * ``r`` -- A positive integer specifying the order of the higher reduction.
 
@@ -816,7 +816,7 @@ def hom_reduce(U, L, r):
 
     INPUT:
 
-    * ``U`` -- A ``RhamKoszulData`` object, passed "by reference" for cache reuse.
+    * ``U`` -- A :class:`~sage_periods.rham_koszul.RhamKoszulData` object, passed "by reference" for cache reuse.
     * ``L`` -- A list of polynomials in ``U.ring`` of the appropriate homogeneous degree.
     * ``r`` -- A positive integer representing the order of the reduction.
 
@@ -893,7 +893,7 @@ def gauss_manin_helper(U, der, L, ret=None):
 
     INPUT:
 
-    * ``U`` -- An ``RhamKoszulData`` object, passed "by reference" for cache reuse.
+    * ``U`` -- An :class:`~sage_periods.rham_koszul.RhamKoszulData` object, passed "by reference" for cache reuse.
     * ``der`` -- A polynomial in ``U.ring``, typically the evaluated `f^\delta`.
     * ``L`` -- A sequence of polynomials whose reduced classes generate the starting space.
     * ``ret`` -- An optional output record variable passed by reference.
@@ -904,7 +904,7 @@ def gauss_manin_helper(U, der, L, ret=None):
 
     OUTPUT:
 
-    * ``ret`` -- An ``RKGaussManinData`` record with these fields:
+    * ``ret`` -- An :class:`~sage_periods.rham_koszul.RKGaussManinData` record with these fields:
 
       * ``basis`` -- The monomial basis found by the closure process.
       * ``ebasis`` -- The exponent vectors of ``basis``.
