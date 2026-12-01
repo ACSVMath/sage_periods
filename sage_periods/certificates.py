@@ -1,4 +1,4 @@
-r"""Code for creation and verification of partial certificates, as described in Section 7.3 of Lairez 2016"""
+r"""Code for creation and verification of partial certificates, as described in Section 7.3 of [Lairez16]_"""
 
 from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
 from sage.arith.functions import lcm
@@ -10,7 +10,7 @@ from dataclasses import dataclass
 @dataclass
 class PeriodCertificate:
     r"""
-    Container for a partial certificate in the sense of Lairez 2016,
+    Container for a partial certificate in the sense of [Lairez16]_,
     Section 7.3.
 
     INPUT:

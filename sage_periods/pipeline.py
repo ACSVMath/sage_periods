@@ -31,7 +31,7 @@ def _prepare_coefficient_data(a, f):
 def compute_gauss_manin_connection(a,f,r,p,profile=None,degree_hint=None,staircase_keys=None,coefficient_data=None,certify=False):
     r"""
     Compute the Gauss-Manin matrix `B` for the map defined by closing `\rho_0` under the map `\rho \mapsto [f^\delta \rho]_r`,
-    as described in Section 7.2 of Lairez 2016. Also returns the basis for the space and the projection of `a` into this space.
+    as described in Section 7.2 of [Lairez16]_. Also returns the basis for the space and the projection of `a` into this space.
 
     This function is typically called as a subroutine of :func:`~sage_periods.picard_fuchs.compute_period_annihilator`.
 
@@ -57,7 +57,7 @@ def compute_gauss_manin_connection(a,f,r,p,profile=None,degree_hint=None,stairca
     OUTPUT: 
     
     * ``rho0``, ``basis``, ``B`` -- The projection of `a`, its basis `M`, and
-      the Gauss-Manin matrix, as in Section 7.2 of Lairez 2016. If
+      the Gauss-Manin matrix, as in Section 7.2 of [Lairez16]_. If
       ``certify=True``, a fourth value gives the reconstructed cofactor
       dictionaries for the projection and matrix entries.
 
@@ -237,7 +237,7 @@ def _extend_echelon(basis, row):
 # Stage 2
 def compute_reductions_dependency(rho0,B,ensure_termination):
     r"""
-    Generates and computes a linear dependency among the `\rho_i` as described in Section 7 of Lairez 2016.
+    Generates and computes a linear dependency among the `\rho_i` as described in Section 7 of [Lairez16]_.
 
     The matrix `\rho_0` represents the reconstructed `\rho_0(t)` with respect to a list of monomials `M`
     in `GF(p)(t)[x_0...x_n,u,v]`, all of which have the form `p(x)u^{n+1}` (i.e., represent top level forms).

@@ -1,9 +1,9 @@
 sage-periods: A SageMath Package to Compute Rational Diagonals and Periods
 ===========================================================================
 
-This package computes annihilating linear differential equations for diagonals of rational functions and period integrals of rational functions with a single parameter.
+This package computes annihilating linear differential equations for diagonals of rational functions and period integrals of rational functions with a single parameter [MS26]_.
 
-Our methods are based on the `MAGMA package <https://github.com/lairez/periods>`_ of `Pierre Lairez <https://mathexp.eu/lairez/>`_ implementing the algorithm described in the paper `"Computing Periods of Rational Integrals" <https://www.ams.org/journals/mcom/2016-85-300/S0025-5718-2015-03054-3/>`_. This package integrates well with the `sage-acsv <https://github.com/ACSVMath/sage_acsv>`_ and `ore-algebra <https://github.com/mkauers/ore_algebra/>`_ packages.
+Our methods are based on the MAGMA `package <https://github.com/lairez/periods>`_ of Pierre Lairez implementing the algorithm described in [Lairez16]_. This package integrates well with the `sage-acsv <https://github.com/ACSVMath/sage_acsv>`_ and `ore-algebra <https://github.com/mkauers/ore_algebra/>`_ packages.
 
 Most users will need only the functions:
 
@@ -33,7 +33,7 @@ the GitHub repository, run
 Examples
 --------
 
-After importing ``compute_diagonal_annihilator`` as above, one can run
+After importing :func:`compute_diagonal_annihilator<sage_periods.picard_fuchs.compute_diagonal_annihilator>` as above, one can run
 
 .. code-block:: ipycon
 
@@ -51,6 +51,17 @@ to show that the main diagonal
 of :math:`1/(1-x-y)` satisfies :math:`(t-1/4)S'(t) + (1/2)S(t) = 0`.
 
 Further examples can be found in the documentation for each function.
+
+Bibliography
+------------
+
+.. [Lairez16] Pierre Lairez,
+   `Computing Periods of Rational Integrals <https://doi.org/10.1090/mcom/3054>`__,
+   *Mathematics of Computation* **85** (2016), no. 300, 1719–1752.
+
+.. [MS26] Stephen Melczer and John Hunn Smith,
+   `SagePeriods: A SageMath Package for Fast Diagonals of Rational Functions <https://github.com/ACSVMath/sage_periods/blob/main/papers/MelczerSmith26.pdf>`__,
+   extended abstract for the International Congress on Mathematical Software (ICMS 2026), 2026. (to be updated after publication)
 
 .. toctree::
    :hidden:

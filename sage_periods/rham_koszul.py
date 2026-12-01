@@ -30,10 +30,6 @@ from sage.misc.verbose import verbose, set_verbose
  Classes used to store (and cache) results of computations.
 '''
 
-# # DELETE LATER
-# import cProfile
-# _first_run = False
-
 @dataclass(slots=True)
 class RhamKoszulData:
     r"""
@@ -91,7 +87,7 @@ class RhamKoszulData:
         r"""
         Initialise the Rham-Koszul reduction context attached to a homogeneous polynomial `f`.
 
-        This is the setup phase for the reductions in Sections 4.3 and 7 of Lairez 2016.
+        This is the setup phase for the reductions in Sections 4.3 and 7 of [Lairez16]_.
         It builds the encoded polynomial ring with auxiliary variables `u`, `v`,
         prepares the Jacobian ideal implementing the Griffiths-Dwork step, computes the
         relevant syzygy data, and initialises the caches that will later store the
@@ -319,9 +315,9 @@ def _diff_stairs(a, B, vars, deg):
 
 def basis_syzygies(U, deg):
     r"""
-    Return a degree slice of non-trivial syzygy space used in Algorithm 3 of Lairez 2016.
+    Return a degree slice of non-trivial syzygy space used in Algorithm 3 of [Lairez16]_.
 
-    In the notation of Lairez, the faster recursion uses a complement `A_q` of the
+    In the notation of [Lairez16]_, the faster recursion uses a complement `A_q` of the
     trivial syzygies `S'_q` inside the full syzygy space `S_q`. This routine extracts
     one homogeneous slice of that complement from the Groebner basis data prepared
     in the init method of :class:`~sage_periods.rham_koszul.RhamKoszulData`.
@@ -634,7 +630,7 @@ def basis_U(U, r, q):
     r"""
     Compute the degree `q` slice `U^r_q` used by the fast higher reduction `[]_r`.
 
-    This is a code-level refinement of the spaces `X^r_q` from Section 4.3 of Lairez 2016.
+    This is a code-level refinement of the spaces `X^r_q` from Section 4.3 of [Lairez16]_.
     Instead of storing the whole `X^r_q` at once, the implementation keeps:
 
     - ``basis_U(r, q)``: the exact degree ``q`` pivot part, and

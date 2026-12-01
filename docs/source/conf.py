@@ -50,9 +50,11 @@ html_css_files = [
     "https://doc.sagemath.org/html/en/reference/_static/custom-codemirror-monokai.css",
 ]
 
-html_theme_options["light_logo"] = html_theme_options["dark_logo"] = "oint_bold_outlined.png" # TODO: Make this into an SVG.
+html_theme_options["light_logo"] = "oint_black_35px.svg"
+html_theme_options["dark_logo"] = "oint_white_35px.svg"
 html_favicon = "_static/favicon.ico"
 html_static_path = ["_static"]
+
 
 html_theme_options.update({
     "source_repository": source_repository,

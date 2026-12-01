@@ -1,4 +1,4 @@
-r"""Data and helpers for syzygy profiling, as described in Section 4.3 of Lairez 2016."""
+r"""Data and helpers for syzygy profiling, as described in Section 4.3 of [Lairez16]_."""
 from dataclasses import dataclass
 
 

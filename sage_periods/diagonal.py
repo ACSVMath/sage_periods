@@ -173,7 +173,7 @@ def diagonal_to_period(R, r, vari , t):
 def minimize_diagonal_annihilator(L, P, Q, r, t,ncpus=1):
     r"""
     Try to replace the annihilating operator ``L`` of the ``r``-diagonal of
-    `P/Q` by a proper right factor, following Section 8.1 of Lairez:
+    `P/Q` by a proper right factor, following Section 8.1 of [Lairez16]_:
     generate series terms of the diagonal (first using naive Taylor series expansion, 
     then generating terms from the diagonal recurrence induced by the operator),
     guess a smaller operator ``M`` with ``ore_algebra``, and certify it.

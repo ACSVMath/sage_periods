@@ -205,7 +205,7 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
     for v in vari_normalized:
         reset(str(v))
 
-    # TODO: Add possiblity of minimizing the diagonal operator using "guess and verify,"
+    # Minimize the diagonal operator using recurrence guessing,
     # plus rigourous verification of the minimization.
     if minimize:
         Rvars = vari_normalized
@@ -271,7 +271,7 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
             sage: compute_period_annihilator(F,x,'Dx')
             x*Dx + 1
 
-    Another example, taken from Lairez 2016.
+    Another example, taken from [Lairez16]_.
 
     ::
 
@@ -455,7 +455,7 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
                 ``NotImplementedError: Division of multivariate polynomials over prime fields with characteristic > 2^29 is not implemented.``
                 (since we divide by RK.w_prime)
 
-                - According to Lairez 2016, we should pick a prime much larger than e*n*N to give a high probability of not yielding a degenerate specialization.
+                - According to [Lairez16]_, we should pick a prime much larger than e*n*N to give a high probability of not yielding a degenerate specialization.
                 - Here we take a lower bound that's a couple of orders of magnitude lower than our upper bound.
             '''
             p = random_prime(2**26 - 1, proof=True, lbound=2**23) # There are over 3 million primes in this interval

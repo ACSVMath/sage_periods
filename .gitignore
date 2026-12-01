@@ -21,3 +21,5 @@ site.zip
 christol-nine-variable-direct.txt
 Christol's Conjecture Function.ipynb
 /docs/build/
+Calabi-Yau Minimality Formal Comparison.ipynb
+sage_periods/calabi_yau.py
