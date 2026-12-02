@@ -76,7 +76,10 @@ You can also attempt to obtain an annihilating operator of lower order via recur
    Minimization: order 8 reduced to certified order 4.
    Order: 4, Degree: 7
 
+.. note:: Minimization only works for diagonals of *Taylor* series expansions, not general Laurent expansions. In particular, we need ``R`` to have nonzero denominator at the origin.
+
 For plain periods, on larger inputs it often quite helpful in reducing computation to minimize denominator degree via a toric change-of-variables.
+This denominator reduction is applied automatically for diagonals.
 
 .. code-block:: ipycon
 
@@ -91,8 +94,6 @@ For plain periods, on larger inputs it often quite helpful in reducing computati
    CPU times: user 7.67 s, sys: 39 ms, total: 7.71 s
    Wall time: 12.7 s
    Order: 4, Degree: 9
-
-This denominator reduction is applied automatically for diagonals.
 
 
 Further examples can be found in the documentation for each function.

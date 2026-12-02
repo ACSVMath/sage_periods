@@ -78,7 +78,7 @@ def normalize_diagonal_arguments(R, r = None, vari = None, Dt = None, t = None):
     else:
         d = len(Rvariables_poly)
     
-    # Corner csae: R is a constant. (Note that a constant has the same diagonal in every positive direction.)
+    # Corner case: R is a constant. (Note that a constant has the same diagonal in every positive direction.)
     if not d:
         if r is not None and not all(isinstance(ri, (int, Integer)) and ri > 0 for ri in r):
             raise ValueError("Direction vector r must contain positive integers.")

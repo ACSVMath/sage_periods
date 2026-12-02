@@ -496,7 +496,6 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
 
                 # If we get a trivial basis, then we're done.
                 if not M:
-                    print("M is trivial?")
                     Lp_coeffs_denoms_cleared = [PolynomialRing(GF(p), str(t)).one()]
                 else:
                     ###############################################################################################
