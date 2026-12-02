@@ -9,6 +9,7 @@ from sage.symbolic.ring import SR
 from sage.rings.integer_ring import ZZ
 from sage.arith.functions import lcm
 from sage.misc.misc_c import prod
+from sage.all import *
 
 # OreAlgebra imports
 # Check if ore_algebra is available, and import it if so
@@ -66,43 +67,47 @@ def normalize_diagonal_arguments(R, r = None, vari = None, Dt = None, t = None):
         t = SR.var('t')
         Dt = 'Dt'
 
-    # Default behavior if the user does not pass r
+    # get dimension from number of input variables, NOT r!
+    if R.parent() == SR: 
+        d = len(R.variables())
+    else:
+        d = len(Rvariables_poly)
+    
+    # Corner case: d=0 (i.e., passed in a constant)
+    if not d:
+        assert "R is a constant. Pass in something harder." # TODO: Fix this!
+    
+    # Handle passing of r / not.
     if r != None:
-        d = len(r)
+        assert len(r) == d, "Length of direction vector must be the same as number of variables appearing in R."
         if vari == None:
             if R.parent() == SR:
                 print(f"WARNING: You specified a direction vector but not a list of variables. The ordering {R.variables()} will be used")
             else:
                 print(f"WARNING: You specified a direction vector but not a list of variables. The ordering {Rvariables_poly} will be used")
         else:
-            assert len(r) == len(vari), "Direction vector r must have same length as the number of variables."
-        assert all(isinstance(x,int) or isinstance(x,Integer) for x in r), "Direction vector r must be a list of integers."
-        assert (0 not in r) and (Integer(0) not in r), "Cannot have zero entry in r; in any case, this is isomorphic to the case in d-1 variables."
-        assert all( ri > 0 or ri > Integer(0) for ri in r), "Cannot have a negative integer coordinate in r."
+            assert len(r) == len(vari), "r must have the same length as vari"
+        assert all(isinstance(x,int) or isinstance(x,Integer) for x in r), "Direction vector r must be a list of positive integers, or None."
+        assert (0 not in r) and (Integer(0) not in r), "Direction vector r must be a list of positive integers, or None."
+        assert all( ri > 0 or ri > Integer(0) for ri in r), "Direction vector r must be a list of positive integers, or None."
     else:
-        if R.parent() == SR: 
-            d = len(R.variables())
-        else:
-            d = len(Rvariables_poly)
         r = [1]*d
 
+    # Handling passing of vari
     if vari != None:
-        assert all(x.parent() == SR for x in vari) or all(x in R.parent().gens() for x in vari), "Variable list must contain all symbolic variables or generators of R's parent."
-        assert (set(vari) == set(R.variables())  or set(vari) == set(Rvariables_poly)) and len(vari) == d, "vari must contain exactly the variables appearing in R (except t)."
+        if R.parent() == SR:
+            assert all(x.parent() == SR for x in vari) "Since R is symbolic, vari must contain all symbolic variables."
+            assert set(vari) == set(R.variables()) and len(vari)==d, "The set of variables contained in vari must exactly equal the set of variables contained in R."
+        else:
+            assert all(x in R.parent().gens() for x in vari), "Since R is a fraction field element, vari must contain only elements of R's parent."
+            assert set(vari) == set(Rvariables_poly) and len(vari) == d, "set(vari) must exactly equal the set of variables contained in R."
     else:
         if R.parent() == SR:
             vari = R.variables()
         else:
             vari = [ SR(v) for v in Rvariables_poly]
-    
-    # !! UNNECESSARY
-    # # So as to not have to case on whether our input is symbolic or not when creating / destroying symbolic variables, just normalize everything to new symbolic variable names.
-    # vari_normalized = list(SR.var("sage_periods_x", len(vari)))
-    # R_normalized = SR(R)
-    # R_normalized = R_normalized.subs({old:new for (old,new) in zip([ SR(v) for v in vari],vari_normalized)})
 
     R = SR(R)
-    assert t not in R.variables()
 
     # Permute r, vari, vari_normalized so that smallest r-entry lies in front, saving computation in first_coordinate_section.
     _min_idx = r.index(min(r))
@@ -141,6 +146,18 @@ def diagonal_to_period(R, r, vari , t):
 
     # !! Assumes R, r, vari, t are normalized and that the smallest entry of r lies in front.
     d = len(r)
+    # Corner case (added 12-01): if d=1, then we cannot use the standard diagonal transformation expressing the diagonal as an integral in 1 fewer variables.
+    # Instead, we must use the "standard" transformation that adds t.
+    if d == 1:
+        assert r[0] == 1, "For univariate functions, the only possible diagonal is the main diagonal, r=[1]. Do not pass in r higher than 1." # Ask Steve how to handle this!
+        # if t is the variable in F, we must replace vari[0] with a fresh variable.
+        if vari[0] == t:
+            _vtmp = var("vari0_new_")
+            G = R.subs({vari[0]:_vtmp}) / (_vtmp-t)
+        else:
+            G = R / (vari[0]-t)
+        return G
+
     if r[0] > 1:
         # Build root of unity filter / first-coordinate section of F over cyclotomic field over $\zeta$,
         # where $\zeta$ is a primitive r1-th root of unity.

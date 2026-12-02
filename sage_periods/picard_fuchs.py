@@ -17,7 +17,7 @@ from sage.misc.reset import reset
 # from .reconstruction import ReconstructionData, compute_reductions_dependency, recon_add_rat
 # from .rham_koszul import RhamKoszulData, gauss_manin_helper
 from .diagonal import minimize_diagonal_annihilator, diagonal_to_period, normalize_diagonal_arguments
-from .preparation import compute_homogenization, compute_prepared_fraction, minimize_denominator_degree, probe_reduction_order
+from .preparation import compute_homogenization, compute_prepared_fraction, minimize_denominator_degree, normalize_period_arguments, probe_reduction_order
 from .pipeline import compute_gauss_manin_connection, compute_reductions_dependency, _prepare_coefficient_data
 from .reconstruction import (CRTLifter, operator_residues, operator_from_lift,
                              operator_residue_count, ratfun_residues,
@@ -499,8 +499,7 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
 
                 # If we get a trivial basis, then we're done.
                 if not M:
-                    if not certify:
-                        return Alg(1)
+                    print("M is trivial?")
                     Lp_coeffs_denoms_cleared = [PolynomialRing(GF(p), str(t)).one()]
                 else:
                     ###############################################################################################

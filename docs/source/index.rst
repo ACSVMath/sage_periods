@@ -46,9 +46,54 @@ to show that the main diagonal
 
 .. math::
 
-   S(t) = \sum_{n \geq 0}\binom{2n}{n}t^n = (1-4t)^{-1/2}
+   \Delta F(t) = \sum_{n \geq 0}\binom{2n}{n}t^n = (1-4t)^{-1/2}
 
-of :math:`1/(1-x-y)` satisfies :math:`(t-1/4)S'(t) + (1/2)S(t) = 0`.
+of :math:`1/(1-x-y)` satisfies :math:`(t-1/4)(\Delta F)'(t) + (1/2)(\Delta F)(t) = 0`.
+
+To certify that a computed operator is correct (at the expense of a longer computation time), use the ``certify`` flag.
+
+.. code-block:: ipycon
+
+   sage: var('x y')
+   sage: F = 1/(1-x-y)
+   sage: L, cert = compute_diagonal_annihilator(F,certify=True)
+   sage: print(L)
+   (t - 1/4)*Dt + 1/2
+
+The function returning successfully means that the operator :math:`L` has been certified to annihilate :math:`\Delta F`.
+
+You can also attempt to obtain an annihilating operator of lower order via recurrence guessing.
+
+.. code-block:: ipycon
+
+   sage: var('x y z s')
+   sage: F = ((1 + x)*(1 + y)*(1 + z)) / (1 - s*((1 + x*y)*(1 + z^2)*(x + y)+ (1 + x^2)*(1 + y^2)*z))
+   sage: L = compute_diagonal_annihilator(F,minimize=False)
+   sage: print(f"Order: {L.order()}, Degree: {L.degree()}")
+   sage: Lmin = compute_diagonal_annihilator(F,minimize=True)
+   sage: print(f"Order: {Lmin.order()}, Degree: {Lmin.degree()}")
+   Order: 8, Degree: 22
+   Minimization: order 8 reduced to certified order 4.
+   Order: 4, Degree: 7
+
+For plain periods, on larger inputs it often quite helpful in reducing computation to minimize denominator degree via a toric change-of-variables.
+
+.. code-block:: ipycon
+
+   sage: p = 1/w^2/x/y/z + 1/w/x^2/y/z + z + x + y + w
+   sage: %time L = compute_period_annihilator(1/((1-t*p)*w*x*y*z),t,"Dt",minimize_denom_deg=False)
+   sage: print(f"Order: {L.order()}, Degree: {L.degree()}")
+   sage: %time Lmin = compute_period_annihilator(1/((1-t*p)*w*x*y*z),t,"Dt",minimize_denom_deg=True)
+   sage: print(f"Order: {Lmin.order()}, Degree: {Lmin.degree()}")
+   CPU times: user 53.4 s, sys: 67.5 ms, total: 53.5 s
+   Wall time: 1min 23s
+   Order: 21, Degree: 50
+   CPU times: user 7.67 s, sys: 39 ms, total: 7.71 s
+   Wall time: 12.7 s
+   Order: 4, Degree: 9
+
+This denominator reduction is applied automatically for diagonals.
+
 
 Further examples can be found in the documentation for each function.
 

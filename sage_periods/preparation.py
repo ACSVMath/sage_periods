@@ -361,6 +361,15 @@ def _denominator_degree(st, torus):
     return deg_q + sum(max(0, c - a + b) for a, b, c in zip(num_min, den_min, torus))
 
 
+# 12-01: Argument normalization for compute_period_annihilator. Needed because there
+def normalize_period_arguments():
+
+    pass
+
+
+# Needed to avoid a strange bug occurring only on MacOS, where "a guarded library caller can initialize Sage in the parent while leaving reduction-order workers partially initialized."
+def _init_sage_worker():
+    import sage.all
 
 def probe_reduction_order(a, f, ensure_termination, ncpus=None, profile=None, coefficient_data=None):
     r"""
@@ -397,8 +406,8 @@ def probe_reduction_order(a, f, ensure_termination, ncpus=None, profile=None, co
 
     # Separate pools let us stop r=2 without cancelling the ongoing r=1 job.
     # The OS can schedule the two single-process workers on different cores.
-    with context.Pool(processes=1) as pool_r1:
-        with context.Pool(processes=1) as pool_r2:
+    with context.Pool(processes=1,initializer=_init_sage_worker) as pool_r1:
+        with context.Pool(processes=1,initializer=_init_sage_worker) as pool_r2:
             pending_r2 = pool_r2.apply_async(
                 _probe_reduction_order_worker,
                 (a, f, 2, ensure_termination, first_prime, ProfileData(), 1, coefficient_data),
