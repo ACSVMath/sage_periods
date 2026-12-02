@@ -174,21 +174,18 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
     # Also, if R was an element in a fraction field, we will have created symbolic variables
     
 
-    # Corner case: If R is constant then either:
-    # - We didn't pass in r, in which case we want the main diagonal.
-    # - R is its own diagonal, if we passed in r = (1...1)
-    # - R's diagonal is zero, if we passed in different r.
+    # # Corner case: If R is constant then it is its own diagonal. 
+    # Use c/u for c != 0, and the exact form u du for zero, so we can certify both cases.
     if R_normalized.numerator().is_constant() and R_normalized.denominator().is_constant():
-        if r == None or all(r[i] == 1 or r[i] == Integer(1) for i in range(len(r))):
-            return compute_period_annihilator(
-                R_normalized, t, Dt, reduction_order=reduction_order, certify=certify,
-                minimize_denom_deg=minimize_denom_deg, ncpus=ncpus,
-                ensure_termination=ensure_termination)
-        else:
-            return compute_period_annihilator(
-                SR(0), t, Dt, reduction_order=reduction_order, certify=certify,
-                minimize_denom_deg=minimize_denom_deg, ncpus=ncpus,
-                ensure_termination=ensure_termination)
+        u_name = 'sage_periods_scalar_u'
+        if u_name == str(t):
+            u_name += '_'
+        u = SR.var(u_name)
+        period_input = R_normalized/u if R_normalized else u
+        return compute_period_annihilator(
+            period_input, t, Dt, reduction_order=reduction_order, certify=certify,
+            minimize_denom_deg=minimize_denom_deg, ncpus=ncpus,
+            ensure_termination=ensure_termination)
         
     # Compute diagonal transformation.
     G = diagonal_to_period(R_normalized,r,vari_normalized,t)

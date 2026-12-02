@@ -37,8 +37,9 @@ def normalize_diagonal_arguments(R, r = None, vari = None, Dt = None, t = None):
 
     OUTPUT:
 
-    * ``(R, r, vari, Dt, t)`` with symbolic ``R`` and the smallest entry of
-      ``r`` first, with the same permutation applied to ``vari``.
+    * ``(R, r, vari, Dt, t)`` with symbolic ``R`` and ``vari``, and the smallest
+      entry of ``r`` first, with the same permutation applied to ``vari``.
+      Constants have empty ``r`` and ``vari``.
 
     EXAMPLES:
 
@@ -58,31 +59,39 @@ def normalize_diagonal_arguments(R, r = None, vari = None, Dt = None, t = None):
     if t != None and Dt == None:
         Dt = f"D{t}"
 
-    # Build "R.variables()" surrogate if we're not in SR
-    if R.parent() != SR:
-        Rvariables_poly = sum(set(R.numerator().variables()).union(R.denominator().variables())).monomials()
+    R_parent = R.parent() if hasattr(R, 'parent') else None # Covers if someone passes in an int, float, etc.
+    R_symbolic = SR(R)
+    Rvariables_symbolic = R_symbolic.variables()
+    # Preserve the parent generator order for polynomial and fraction-field inputs.
+    if R_parent != SR:
+        Rvariables_poly = [v for v in R_parent.gens() if SR(v) in Rvariables_symbolic] if Rvariables_symbolic else []
 
     # Default behavior if the user does not pass t nor Dt
     if t == None and Dt == None:
         t = SR.var('t')
         Dt = 'Dt'
+    t = SR(t)
 
     # get dimension from number of input variables, NOT r!
-    if R.parent() == SR: 
-        d = len(R.variables())
+    if R_parent == SR:
+        d = len(Rvariables_symbolic)
     else:
         d = len(Rvariables_poly)
     
-    # Corner case: d=0 (i.e., passed in a constant)
+    # Corner csae: R is a constant. (Note that a constant has the same diagonal in every positive direction.)
     if not d:
-        assert "R is a constant. Pass in something harder." # TODO: Fix this!
+        if r is not None and not all(isinstance(ri, (int, Integer)) and ri > 0 for ri in r):
+            raise ValueError("Direction vector r must contain positive integers.")
+        if r is not None and vari is not None and len(r) != len(vari):
+            raise ValueError("r must have the same length as vari.")
+        return R_symbolic, [], [], Dt, t
     
     # Handle passing of r / not.
     if r != None:
         assert len(r) == d, "Length of direction vector must be the same as number of variables appearing in R."
         if vari == None:
-            if R.parent() == SR:
-                print(f"WARNING: You specified a direction vector but not a list of variables. The ordering {R.variables()} will be used")
+            if R_parent == SR:
+                print(f"WARNING: You specified a direction vector but not a list of variables. The ordering {Rvariables_symbolic} will be used")
             else:
                 print(f"WARNING: You specified a direction vector but not a list of variables. The ordering {Rvariables_poly} will be used")
         else:
@@ -95,19 +104,20 @@ def normalize_diagonal_arguments(R, r = None, vari = None, Dt = None, t = None):
 
     # Handling passing of vari
     if vari != None:
-        if R.parent() == SR:
-            assert all(x.parent() == SR for x in vari) "Since R is symbolic, vari must contain all symbolic variables."
-            assert set(vari) == set(R.variables()) and len(vari)==d, "The set of variables contained in vari must exactly equal the set of variables contained in R."
+        if R_parent == SR:
+            assert all(x.parent() == SR for x in vari), "Since R is symbolic, vari must contain all symbolic variables."
+            assert set(vari) == set(Rvariables_symbolic) and len(vari)==d, "The set of variables contained in vari must exactly equal the set of variables contained in R."
         else:
-            assert all(x in R.parent().gens() for x in vari), "Since R is a fraction field element, vari must contain only elements of R's parent."
+            assert all(x in R_parent.gens() for x in vari), "Since R is a fraction field element, vari must contain only elements of R's parent."
             assert set(vari) == set(Rvariables_poly) and len(vari) == d, "set(vari) must exactly equal the set of variables contained in R."
     else:
-        if R.parent() == SR:
-            vari = R.variables()
+        if R_parent == SR:
+            vari = Rvariables_symbolic
         else:
             vari = [ SR(v) for v in Rvariables_poly]
 
-    R = SR(R)
+    R = R_symbolic
+    vari = [SR(v) for v in vari]
 
     # Permute r, vari, vari_normalized so that smallest r-entry lies in front, saving computation in first_coordinate_section.
     _min_idx = r.index(min(r))
