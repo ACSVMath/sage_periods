@@ -16,7 +16,7 @@ from sage.misc.reset import reset
 # Imports from our modules
 # from .reconstruction import ReconstructionData, compute_reductions_dependency, recon_add_rat
 # from .rham_koszul import RhamKoszulData, gauss_manin_helper
-from .diagonal import minimize_diagonal_annihilator, diagonal_to_period, normalize_diagonal_arguments
+from .diagonal import minimize_diagonal_annihilator, diagonal_to_period, normalize_diagonal_arguments, first_coordinate_section
 from .preparation import compute_homogenization, compute_prepared_fraction, minimize_denominator_degree, normalize_period_arguments, probe_reduction_order
 from .pipeline import compute_gauss_manin_connection, compute_reductions_dependency, _prepare_coefficient_data
 from .reconstruction import (CRTLifter, operator_residues, operator_from_lift,
@@ -178,7 +178,7 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
     # Use c/u for c != 0, and the exact form u du for zero, so we can certify both cases.
     if R_normalized.numerator().is_constant() and R_normalized.denominator().is_constant():
         u_name = 'sage_periods_scalar_u'
-        if u_name == str(t):
+        while u_name == str(t):
             u_name += '_'
         u = SR.var(u_name)
         period_input = R_normalized/u if R_normalized else u
@@ -187,6 +187,63 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
             minimize_denom_deg=minimize_denom_deg, ncpus=ncpus,
             ensure_termination=ensure_termination)
         
+    # Edge case: If R is univariate, then we can compute a first order operator for it.
+    if len(vari_normalized) == 1:
+
+        if certify: # In this case, in order to get certificate it's best to just pass to standard algorithm
+            # if t is the variable in F, we must replace vari[0] with a fresh variable.
+            if vari_normalized[0] == t:
+                _vtmp = var("vari0_new_")
+                G = _vtmp**(r[0]-1)*R.subs({vari_normalized[0]:_vtmp}) / (_vtmp**r[0]-t)
+            else:
+                G = vari_normalized[0]**(r[0]-1)*R / (vari_normalized[0]**r[0]-t)
+
+            L, cert = compute_period_annihilator(
+                G, t, Dt, reduction_order=reduction_order, certify=True,
+                minimize_denom_deg=minimize_denom_deg, ncpus=ncpus,
+                ensure_termination=ensure_termination)
+
+        else: #Othewrwise, if no certificate is needed, can compute first-order operator directly using log derivative formula.
+
+            actual_diag = (R_normalized.subs({vari_normalized[0]:t}) if r[0] == 1 else
+                           first_coordinate_section(R_normalized, z1=vari_normalized[0], m=r[0], u=t, vari=vari_normalized))
+            # Build OreAlgebra object for operator, if installed
+            # First, recast A as the poly ring in t over F[x_0,...,x_n]
+            _A_iso = PolynomialRing(QQ,t)
+            _t_iso = _A_iso.gen()
+
+            # Now build the correct structure with t as the variable and Dt acting on it
+            # NOTE: if ore_algebra installed, can use DFiniteFunctionRing and .ann() to do this instead.
+            if _is_ore_algebra_installed:
+                Alg = OreAlgebra(_A_iso, (Dt, lambda p: p,
+                                            lambda p: p.derivative(_t_iso))) # This allows us more customization in the naming of our operator variable.
+                Dt = Alg.gen()
+            else:
+                Alg = PolynomialRing(_A_iso, Dt,order='degrevlex')
+                Alg = OrePolynomialRing(_A_iso, _A_iso.derivation(), Dt)
+                Dt = Alg.gen()
+
+            if actual_diag == 0:
+                L = Alg.one()
+            else:
+                G_over_H = (actual_diag.derivative()/actual_diag).simplify_rational()
+                G = G_over_H.numerator()
+                H = G_over_H.denominator()
+                L = Alg(H)*Dt - Alg(G)
+
+        # Minimization
+        if minimize:
+            Rvars = vari_normalized
+            Ring_min = PolynomialRing(QQ,Rvars).fraction_field()
+            P = Ring_min(R_normalized).numerator()
+            Q = Ring_min(R_normalized).denominator()
+            minimized = minimize_diagonal_annihilator(L,P,Q,r,L.parent().base_ring().gen(),ncpus=ncpus)
+            return (minimized, cert) if certify else minimized
+        else:
+            return (L, cert) if certify else L
+
+
+
     # Compute diagonal transformation.
     G = diagonal_to_period(R_normalized,r,vari_normalized,t)
 

@@ -156,17 +156,6 @@ def diagonal_to_period(R, r, vari , t):
 
     # !! Assumes R, r, vari, t are normalized and that the smallest entry of r lies in front.
     d = len(r)
-    # Corner case (added 12-01): if d=1, then we cannot use the standard diagonal transformation expressing the diagonal as an integral in 1 fewer variables.
-    # Instead, we must use the "standard" transformation that adds t.
-    if d == 1:
-        assert r[0] == 1, "For univariate functions, the only possible diagonal is the main diagonal, r=[1]. Do not pass in r higher than 1." # Ask Steve how to handle this!
-        # if t is the variable in F, we must replace vari[0] with a fresh variable.
-        if vari[0] == t:
-            _vtmp = var("vari0_new_")
-            G = R.subs({vari[0]:_vtmp}) / (_vtmp-t)
-        else:
-            G = R / (vari[0]-t)
-        return G
 
     if r[0] > 1:
         # Build root of unity filter / first-coordinate section of F over cyclotomic field over $\zeta$,
@@ -383,7 +372,7 @@ def diagonal_series_terms(P, Q, r, N):
     d = P.parent().ngens()
     assert len(r) == d, "r must have same length as number of generators of P and Q."
     zero = tuple([0] * d)
-    Qd = {tuple(e): QQ(c) for e, c in Q.dict().items()}
+    Qd = {(e,) if isinstance(e, (int, Integer)) else tuple(e): QQ(c) for e, c in Q.dict().items()}
     c0 = Qd.pop(zero, None)
     if c0 is None or c0 == 0:
         raise ValueError("The denominator vanishes at the origin, so the power series diagonal is not defined.")
@@ -418,7 +407,7 @@ def diagonal_series_terms(P, Q, r, N):
 
     # Multiply by P and extract the diagonal coefficients;
     # standard Cauchy product.
-    Pd = {tuple(e): QQ(c) for e, c in P.dict().items()}
+    Pd = {(e,) if isinstance(e, (int, Integer)) else tuple(e): QQ(c) for e, c in P.dict().items()}
     terms = []
     for j in range(N):
         target = tuple(j * ri for ri in r)
@@ -445,6 +434,8 @@ def _compress_invariant_poly(P, idx, m, Anew):
 
     # Can't just use subs; best to deal with exponent vectors.
     for exp, c in P.dict().items():
+        if isinstance(exp, (int, Integer)):
+            exp = (exp,)
         e = exp[idx]
         if e % m != 0:
             raise ValueError("Polynomial is not m-invariant in the chosen variable.")
@@ -464,6 +455,8 @@ def _coerce_poly_to_QQ(P, AQQ):
     out = AQQ.zero()
 
     for exp, c in P.dict().items():
+        if isinstance(exp, (int, Integer)):
+            exp = (exp,)
         cq = QQ(c)   # raises if coefficient is not rational
         mon = prod(qq_gens[i]**exp[i] for i in range(len(exp)))
         out += cq * mon
@@ -524,7 +517,7 @@ def first_coordinate_section(R, z1, m, u=None, vari=None):
         vari = sorted(R.variables(), key=str)
     if z1 not in vari:
         raise ValueError("z1 must be one of the variables of R.")
-    
+
     # Assuming m > 1
     names_old = [str(v) for v in vari]
     idx = names_old.index(str(z1))
