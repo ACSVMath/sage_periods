@@ -9,7 +9,6 @@ from sage.symbolic.ring import SR
 from sage.rings.integer_ring import ZZ
 from sage.arith.functions import lcm
 from sage.misc.misc_c import prod
-from sage.all import *
 
 # OreAlgebra imports
 # Check if ore_algebra is available, and import it if so

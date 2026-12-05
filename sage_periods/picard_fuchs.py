@@ -3,6 +3,7 @@ Main functions to compute annihilating D-finite operators for diagonals and peri
 """
 
 # Sage package imports
+from sage.calculus.var import var
 from sage.rings.finite_rings.finite_field_constructor import GF
 from sage.rings.integer import Integer
 from sage.rings.polynomial.ore_polynomial_ring import OrePolynomialRing
