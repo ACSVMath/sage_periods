@@ -227,7 +227,8 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
             if actual_diag == 0:
                 L = Alg.one()
             else:
-                G_over_H = (actual_diag.derivative()/actual_diag).simplify_rational()
+                _FF_iso = _A_iso.fraction_field()
+                G_over_H = _FF_iso(actual_diag.derivative())/_FF_iso(actual_diag) # Do exact arithmetic over QQ(t) instead of symbolics to avoid >1s loading time on first call due to lazy loading of sage's maxima interface.
                 G = G_over_H.numerator()
                 H = G_over_H.denominator()
                 L = Alg(H)*Dt - Alg(G)
