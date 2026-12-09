@@ -67,7 +67,7 @@ def normalize_diagonal_arguments(R, r = None, vari = None, Dt = None, t = None):
 
     # Default behavior if the user does not pass t nor Dt
     if t == None and Dt == None:
-        t = SR.var('t')
+        t = SR.var('t') # This leaks t to global namespace !!
         Dt = 'Dt'
     t = SR(t)
 

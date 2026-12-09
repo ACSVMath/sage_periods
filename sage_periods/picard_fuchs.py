@@ -3,7 +3,7 @@ Main functions to compute annihilating D-finite operators for diagonals and peri
 """
 
 # Sage package imports
-from sage.calculus.var import var
+from sage.all import *
 from sage.rings.finite_rings.finite_field_constructor import GF
 from sage.rings.integer import Integer
 from sage.rings.polynomial.ore_polynomial_ring import OrePolynomialRing
@@ -175,26 +175,25 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
     # Also, if R was an element in a fraction field, we will have created symbolic variables
     
 
-    # # Corner case: If R is constant then it is its own diagonal. 
-    # Use c/u for c != 0, and the exact form u du for zero, so we can certify both cases.
+    # Corner case: If R is constant then it is its own diagonal. 
     if R_normalized.numerator().is_constant() and R_normalized.denominator().is_constant():
-        u_name = 'sage_periods_scalar_u'
-        while u_name == str(t):
-            u_name += '_'
-        u = SR.var(u_name)
+        u = SR.temp_var()
         period_input = R_normalized/u if R_normalized else u
-        return compute_period_annihilator(
+        L = compute_period_annihilator(
             period_input, t, Dt, reduction_order=reduction_order, certify=certify,
             minimize_denom_deg=minimize_denom_deg, ncpus=ncpus,
             ensure_termination=ensure_termination)
+        SR.cleanup_var(u)
+        return L
         
     # Edge case: If R is univariate, then we can compute a first order operator for it.
     if len(vari_normalized) == 1:
 
         if certify: # In this case, in order to get certificate it's best to just pass to standard algorithm
             # if t is the variable in F, we must replace vari[0] with a fresh variable.
+            _vtmp = None
             if vari_normalized[0] == t:
-                _vtmp = var("vari0_new_")
+                _vtmp = SR.temp_var()
                 G = _vtmp**(r[0]-1)*R.subs({vari_normalized[0]:_vtmp}) / (_vtmp**r[0]-t)
             else:
                 G = vari_normalized[0]**(r[0]-1)*R / (vari_normalized[0]**r[0]-t)
@@ -203,6 +202,9 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
                 G, t, Dt, reduction_order=reduction_order, certify=True,
                 minimize_denom_deg=minimize_denom_deg, ncpus=ncpus,
                 ensure_termination=ensure_termination)
+            
+            if _vtmp is not None:
+                SR.cleanup_var(_vtmp)
 
         else: #Othewrwise, if no certificate is needed, can compute first-order operator directly using log derivative formula.
 
@@ -395,9 +397,9 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
     '''
 
     # If we've passed in a non-SR R, verify assumptions on it, then put into SR.
+    t_name = str(t)
     if R.parent() != SR:
         assert t in R.parent().gens(), "t must be a generator of the parent ring of R."
-        t = SR.var(t)
         R = SR(R)
     else:
         if R.parent() == SR:
@@ -406,20 +408,16 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
     
     # Define base field and set up variables
     F = QQ  # TODO: Add Possiblity of working over algebraically defined coefficients.
-    K = PolynomialRing(F,t).fraction_field()
-    t_symbolic = t
+    K = PolynomialRing(F,t_name).fraction_field()
     t = K.gen()
 
     # Introduce homogenizing variable
-    extra_var = SR.var('sage_periods_h')
+    extra_var = SR.temp_var()
     A = PolynomialRing(K,vari+[extra_var],len(vari)+1, order="degrevlex")
     B = A.fraction_field()
 
-    # Cast R into B; free symbolic variables.
+    # Cast R into B
     R = B(R)
-    # reset(str(t_symbolic))
-    # for x in vari_normalized:
-    #     reset(str(x))
 
     # Torus (monomial) change of variables lowering the denominator degree
     if minimize_denom_deg is not False and not R.is_zero():
@@ -659,6 +657,8 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
             continue
 
     # _first_run = False
+    # free symbolic variables, return
+    SR.cleanup_var(extra_var)
     return deq
 
 
