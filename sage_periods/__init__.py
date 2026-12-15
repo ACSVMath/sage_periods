@@ -22,7 +22,7 @@ from .picard_fuchs import (
     compute_diagonal_annihilator
 )
 
-from .certificates import (PeriodCertificate,verify_certificate)
+from .certificates import (PeriodCertificate,verify_certificate,get_certified_operator)
 
 __all__ = [
     "compute_homogenization",
@@ -30,7 +30,8 @@ __all__ = [
     "compute_period_annihilator",
     "compute_diagonal_annihilator",
     "PeriodCertificate",
-    "verify_certificate"
+    "verify_certificate",
+    "get_certified_operator"
 ]
 
 # TODO for v0.2.0 and beyond: Add "minimize", for a general series guessing routine, to the user-level API

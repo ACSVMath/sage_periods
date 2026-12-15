@@ -54,6 +54,46 @@ class PeriodCertificate:
     gammas: list
     operator_coefficients: list | None
 
+def get_certified_operator(L, cert):
+    r"""
+    Returns the operator which the :class:`~sage_periods.certificates.PeriodCertificate` ``cert`` certifies,
+    by extracting its coefficients from ``cert.operator_coefficients`` and rebuilding in the same parent of ``L``.
+    Useful when you call with both ``certify`` and ``minimize`` set to ``True``,
+    and want to view the operator that the Lairez period certification applies to, pre-minimization.
+
+    (Certification applies to the direct output of Lairez' algorithm; the guessing-based
+    size reduction is also certified, within :func:`~sage_periods.diagonal.minimize_diagonal_annihilator`.)
+
+    INPUT:
+
+    * ``L`` -- The returned differential operator, whose parent determines the
+      ring of the reconstructed operator.
+    * ``cert`` -- A :class:`~sage_periods.certificates.PeriodCertificate`.
+
+    OUTPUT:
+
+    * The operator with coefficients ``cert.operator_coefficients`` in the
+      parent of ``L``. Call :func:`verify_certificate` to replay its proof.
+
+    EXAMPLES:
+
+    ::
+
+        sage: from sage_periods import compute_period_annihilator, get_certified_operator, verify_certificate
+        sage: t, u = SR.var('t u')
+        sage: L, cert = compute_period_annihilator(t/u, t, 'Dt',
+        ....:     reduction_order=1, certify=True)
+        sage: get_certified_operator(L, cert) == L
+        True
+        sage: verify_certificate(cert)
+        True
+
+    """
+    Alg = L.parent()
+    Dt = Alg.gen()
+    return sum((Alg(c)*Dt**k for k, c in enumerate(cert.operator_coefficients)),
+               Alg.zero())
+
 
 def verify_certificate(cert):
     r"""
@@ -211,4 +251,4 @@ def verify_certificate(cert):
         return False
 
 
-__all__ = ["PeriodCertificate", "verify_certificate"]
+__all__ = ["PeriodCertificate", "verify_certificate", "get_certified_operator"]

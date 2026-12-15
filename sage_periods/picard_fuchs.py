@@ -267,7 +267,7 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
             _t_iso = _A_iso.gen()
 
             # Now build the correct structure with t as the variable and Dt acting on it
-            # NOTE: if ore_algebra installed, can use DFiniteFunctionRing and .ann() to do this instead.
+            # TODO: if ore_algebra installed, can use DFiniteFunctionRing and .ann() to do this instead.
             if _is_ore_algebra_installed:
                 Alg = OreAlgebra(_A_iso, (Dt, lambda p: p,
                                             lambda p: p.derivative(_t_iso))) # This allows us more customization in the naming of our operator variable.

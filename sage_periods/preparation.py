@@ -193,8 +193,8 @@ def compute_prepared_fraction(R,t = None):
         B = R.parent()
         A = B.ring()
 
-    # Corner case: Constant R. Need this so max() doesn't throw an error.
-    if R.numerator().degree() <= 0 and R.denominator().degree() == 0:
+    # Corner case: Polynomial R. Need this so max() doesn't throw an error.
+    if R.denominator().degree() == 0:
         a = A(R)
         f = A(1)
         q = 1

@@ -178,8 +178,8 @@ def diagonal_to_period(R, r, vari , t):
         # where $\zeta$ is a primitive r1-th root of unity.
         m = r[0]
         Rsec = first_coordinate_section(R, vari[0], m, u=vari[0], vari=vari)
-        chvar = [vari[0] / prod(vari[i]**(m * r[i]) for i in range(1, d))] \
-                + [vari[i]**m for i in range(1, d)]
+        chvar = [vari[0] / prod(vari[i]**( r[i]) for i in range(1, d))] \
+                + [vari[i] for i in range(1, d)]
         G = Rsec.subs({vari[i]: chvar[i] for i in range(d)}) / prod(vari[1:])
     else:
         # r[0] = 1 means we can use the usual change of variables formula for G, and sub into F directly.

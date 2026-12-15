@@ -78,6 +78,23 @@ You can also attempt to obtain an annihilating operator of lower order via recur
 
 .. note:: Minimization only works for diagonals of *Taylor* series expansions, not general Laurent expansions. In particular, we need ``R`` to have nonzero denominator at the origin.
 
+When ``certify=True`` and ``minimize=True`` are used together, the returned
+certificate records the operator before minimization. Use
+:func:`get_certified_operator <sage_periods.certificates.get_certified_operator>`
+to rebuild that operator in the returned operator's parent, and
+:func:`verify_certificate <sage_periods.certificates.verify_certificate>` to
+replay its certificate. The minimized operator is checked separately for the
+selected Taylor expansion.
+
+.. code-block:: ipycon
+
+   sage: from sage_periods import get_certified_operator, verify_certificate
+   sage: Lmin, cert = compute_diagonal_annihilator(1/(1-x-y),
+   ....:     minimize=True, certify=True)
+   sage: Lcert = get_certified_operator(Lmin, cert)
+   sage: verify_certificate(cert)
+   True
+
 For plain periods, on larger inputs it often quite helpful in reducing computation to minimize denominator degree via a toric change-of-variables.
 This denominator reduction is applied automatically for diagonals.
 
