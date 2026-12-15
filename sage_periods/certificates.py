@@ -1,6 +1,7 @@
 r"""Code for creation and verification of partial certificates, as described in Section 7.3 of [Lairez16]_"""
 
 from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
+from sage.rings.rational_field import QQ
 from sage.arith.functions import lcm
 from sage.matrix.constructor import matrix
 from sage.modules.free_module_element import vector
@@ -100,7 +101,8 @@ def verify_certificate(cert):
     Verify a :class:`~sage_periods.certificates.PeriodCertificate` ``cert`` by exact computation over `\mathbb Q(t)`.
 
     Check the initial reduction, each Gauss-Manin matrix column, and the
-    operator relation by exact arithmetic over `\mathbb Q(t)`.
+    operator relation by exact arithmetic over `\mathbb Q(t)`. Certificates
+    over other coefficient fields are rejected.
     
     A successful verification proves that the operator formed from
     ``cert.operator_coefficients`` annihilates all the periods of the
@@ -131,23 +133,29 @@ def verify_certificate(cert):
         sage: verify_certificate(cert)
         True
     """
-    A = cert.f.parent()
-    K = A.base_ring()
-    n = A.ngens()
-    N = cert.f.degree()
-    # cheap, dumb tests
-    if (not cert.f or N <= 0 or not cert.f.is_homogeneous()
-            or cert.a.parent() != A
-            or (cert.a and (not cert.a.is_homogeneous()
-                            or (cert.a.degree() + n) % N))):
-        return False
+    try:
+        A = cert.f.parent()
+        K = A.base_ring()
+        R = K.ring()
+        # The coefficient field must be rational.
+        if R.base_ring() != QQ or R.ngens() != 1 or R.fraction_field() != K:
+            return False
+        n = A.ngens()
+        N = cert.f.degree()
+        # cheap, dumb tests
+        if (not cert.f or N <= 0 or not cert.f.is_homogeneous()
+                or cert.a.parent() != A
+                or (cert.a and (not cert.a.is_homogeneous()
+                                or (cert.a.degree() + n) % N))):
+            return False
 
-    # Instead of running checks over A = QQ(t)[x_0,...,x_n], multiply all polys
-    # by an lcm and run over S = QQ[x_0, ..., x_n, t].
-    # This avoids many Singular gcd calls.
-    R = K.ring()
-    S = PolynomialRing(K.base_ring(), list(A.variable_names()) + [R.variable_name()])
-    to_S = R.hom([S.gen(n)], S)
+        # Instead of running checks over A = QQ(t)[x_0,...,x_n], multiply all polys
+        # by an lcm and run over S = QQ[x_0, ..., x_n, t].
+        # This avoids many Singular gcd calls.
+        S = PolynomialRing(QQ, list(A.variable_names()) + [R.variable_name()])
+        to_S = R.hom([S.gen(n)], S)
+    except (ArithmeticError, TypeError, ValueError, IndexError, AttributeError, RuntimeError):
+        return False
 
     def denominator_lcm(coefficients):
         return lcm([K(c).denominator() for c in coefficients if c] or [R.one()])
@@ -163,13 +171,6 @@ def verify_certificate(cert):
                 if ck:
                     out[tuple(e) + (k,)] = ck
         return S(out)
-
-    # cast f, its denominator, and f^\delta into S.
-    fdict = cert.f.dict()
-    denom_f = denominator_lcm(fdict.values())
-    f_S = cleared(fdict.items(), denom_f)
-    df_S = [f_S.derivative(S.gen(i)) for i in range(n)]
-    denom_f_S = to_S(denom_f)
 
     def check_reduction(lhs, encoded):
         """Exact test of ``lhs == D_f(encoded)``; ``lhs`` is a dict {exponent : QQ(t)}."""
@@ -191,6 +192,13 @@ def verify_certificate(cert):
         return cleared(lhs.items(), D) == to_S(D // (denom_b * denom_f)) * rhs
 
     try:
+        # Cast f, its denominator, and f^\delta into S.
+        fdict = cert.f.dict()
+        denom_f = denominator_lcm(fdict.values())
+        f_S = cleared(fdict.items(), denom_f)
+        df_S = [f_S.derivative(S.gen(i)) for i in range(n)]
+        denom_f_S = to_S(denom_f)
+
         # Build M
         M = []
         for exponents in cert.basis_exponents:
@@ -247,7 +255,7 @@ def verify_certificate(cert):
             if not relation.is_zero():
                 return False
         return True
-    except (ArithmeticError, TypeError, ValueError, IndexError, AttributeError):
+    except (ArithmeticError, TypeError, ValueError, IndexError, AttributeError, RuntimeError):
         return False
 
 

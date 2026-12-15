@@ -69,18 +69,7 @@ def normalize_diagonal_arguments(R, r = None, vari = None, Dt = None, t = None):
         Rvariables_poly = [v for v in R_parent.gens() if SR(v) in Rvariables_symbolic] if Rvariables_symbolic else []
 
     # Check that coefficients of R are rational (TODO: Add algebraic coefficients.)
-    # if R_parent is not None:
-    #     # assert R.is_rational_expression(), "R must be a symbolic rational function or fraction field element."
-    #     Rnum = R.numerator()
-    #     Rdenom = R.denominator()
-    #     Rnumcoeffs = Rnum.coefficients()
-    #     Rdenomcoeffs = Rdenom.coefficients()
-    # else: # R must be a constant
-    #     Rnumcoeffs = [R]
-    #     Rdenomcoeffs = [1]
-    # assert (all(_is_rational_number(c) for c in Rnumcoeffs) and
-    #     all(_is_rational_number(c) for c in Rdenomcoeffs)), "The coefficients of ``R`` must be in ``QQ``. Algebraic coefficients to be added in a later release."
-    assert _has_rational_coefficients(R), "The coefficients of ``R`` must be in ``QQ``. Algebraic coefficients to be added in a later release."
+    assert _has_rational_coefficients(R), "The coefficients of ``R`` must be in ``QQ``. Algebraic coefficients to be added in a future release."
 
     # Default behavior if the user does not pass t nor Dt
     if t == None and Dt == None:
