@@ -209,7 +209,7 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
     
 
     # Corner case: If R is constant then it is its own diagonal. 
-    if R_normalized.numerator().is_constant() and R_normalized.denominator().is_constant():
+    if R_normalized.is_constant():
         u = SR.temp_var()
         period_input = R_normalized/u if R_normalized else u
         L = compute_period_annihilator(
@@ -404,6 +404,20 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
             sage: verify_certificate(cert)
             True
 
+    A parameter-only rational function is its own zero-dimensional period.
+
+    ::
+
+            sage: s = SR.var('s')
+            sage: compute_period_annihilator(s, s, 'Ds')
+            s*Ds - 1
+            sage: L, cert = compute_period_annihilator(s, s, 'Ds',
+            ....:     reduction_order=1, certify=True)
+            sage: verify_certificate(cert)
+            True
+            sage: compute_period_annihilator(SR(0), s, 'Ds')
+            1
+
     Without ``ore_algebra``, the operator is a Sage ``OrePolynomial``. The
     import warning appears once when starting a session without that package:
 
@@ -457,22 +471,47 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
             assert t.parent() == SR, "If R is symbolic, then t must be a symbolic ring element as well."
     vari = [v for v in R.variables() if v != t]
     
-    # Check that coefficients of R are rational (TODO: Add algebraic coefficients.)
-    # assert R.is_rational_expression(), "R must be a symbolic rational function or fraction field element."
-    # Rnum = R.numerator()
-    # Rdenom = R.denominator()
-    # Rnumcoeffs = Rnum.coefficients()
-    # Rdenomcoeffs = Rdenom.coefficients()
-    # assert (all(_is_rational_number(c) for c in Rnumcoeffs) and
-    #     all(_is_rational_number(c) for c in Rdenomcoeffs)), "The coefficients of ``R`` must be in ``QQ``. Algebraic coefficients to be added in a later release."
-    assert _has_rational_coefficients(R), "The coefficients of ``R`` must be in ``QQ``. Algebraic coefficients to be added in a later release."
+    # Check that coefficients of R are rational.
+    assert _has_rational_coefficients(R), "The coefficients of ``R`` must be in ``QQ``. Algebraic coefficients to be added in a future release."
 
-
+    # Edge case: if R is "parameter-only", i.e. period at a point, it should return itself.
+    # (Non-certified branch below)
+    if not vari and certify:
+        u = SR.temp_var()
+        try:
+            return compute_period_annihilator(
+                R/u if R else u, t, Dt, reduction_order=reduction_order,
+                certify=True, minimize_denom_deg=minimize_denom_deg,
+                ncpus=ncpus, ensure_termination=ensure_termination)
+        finally:
+            SR.cleanup_var(u)
 
     # Define base field and set up variables
     F = QQ  # TODO: Add Possiblity of working over algebraically defined coefficients.
     K = PolynomialRing(F,t_name).fraction_field()
     t = K.gen()
+
+    # Build OreAlgebra object over F[t] (if possible)
+    _A_iso = PolynomialRing(F,t)
+    _t_iso = _A_iso.gen()
+
+    # Now build the correct structure with t as the variable and Dt acting on it
+    if _is_ore_algebra_installed:
+        Alg = OreAlgebra(_A_iso, (Dt, lambda p: p,
+                                    lambda p: p.derivative(_t_iso))) # This allows us more customization in the naming of our operator variable.
+        Dt = Alg.gen()
+    else:
+        Alg = PolynomialRing(_A_iso, Dt,order='degrevlex')
+        Alg = OrePolynomialRing(_A_iso, _A_iso.derivation(), Dt)
+        Dt = Alg.gen()
+
+    if not vari:
+        R = K(R)
+        if not R:
+            return Alg.one()
+        Rprime = R.derivative(t)
+        denom = lcm(R.denominator(), Rprime.denominator())
+        return Alg(_A_iso(denom*R))*Dt - Alg(_A_iso(denom*Rprime))
 
     # Introduce homogenizing variable
     extra_var = SR.temp_var()
@@ -496,22 +535,6 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
     Fhom = compute_homogenization(R)
     a,f,q = compute_prepared_fraction(Fhom)
     verbose(f"The prepared fraction has the form (a,f,q) = {(a,f,q)}",level=1)
-
-    # Build OreAlgebra object associated with this ring (if possible)
-    # First, recast A as the poly ring in t over F[x_0,...,x_n]
-    _A_iso = PolynomialRing(F,t)
-    _t_iso = _A_iso.gen()
-    
-    # Now build the correct structure with t as the variable and Dt acting on it
-    if _is_ore_algebra_installed:
-        Alg = OreAlgebra(_A_iso, (Dt, lambda p: p,
-                                    lambda p: p.derivative(_t_iso))) # This allows us more customization in the naming of our operator variable.
-        Dt = Alg.gen()
-    else:
-        Alg = PolynomialRing(_A_iso, Dt,order='degrevlex')
-        Alg = OrePolynomialRing(_A_iso, _A_iso.derivation(), Dt)
-        Dt = Alg.gen()
-
 
     verbose("Starting to compute Picard-Fuchs operator using evaluation-interpolation.",level=1)
 
