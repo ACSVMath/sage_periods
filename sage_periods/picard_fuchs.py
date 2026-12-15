@@ -18,7 +18,7 @@ from sage.misc.reset import reset
 # from .reconstruction import ReconstructionData, compute_reductions_dependency, recon_add_rat
 # from .rham_koszul import RhamKoszulData, gauss_manin_helper
 from .diagonal import minimize_diagonal_annihilator, diagonal_to_period, normalize_diagonal_arguments, first_coordinate_section
-from .preparation import compute_homogenization, compute_prepared_fraction, minimize_denominator_degree, normalize_period_arguments, probe_reduction_order
+from .preparation import compute_homogenization, compute_prepared_fraction, minimize_denominator_degree, normalize_period_arguments, probe_reduction_order, _has_rational_coefficients
 from .pipeline import compute_gauss_manin_connection, compute_reductions_dependency, _prepare_coefficient_data
 from .reconstruction import (CRTLifter, operator_residues, operator_from_lift,
                              operator_residue_count, ratfun_residues,
@@ -37,13 +37,22 @@ else:
 from sage.misc.verbose import verbose, set_verbose
 
 
-def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, reduction_order = None, minimize = False, certify = False, minimize_denom_deg = None, ncpus = 1, ensure_termination = False):
+def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, reduction_order = None, minimize = False, certify = False, minimize_denom_deg = None, ncpus = 1, ensure_termination = False, one_sided = False):
     r"""
     Given a symbolic rational function `R(x_1,...,x_d)`, compute a D-finite equation annihilating the `r`-diagonal of `R`.
 
+    By default, the `r`-diagonal is the two-sided series `S(t) = \sum_{n \in \ZZ} f_{nr} t^n`,
+    where `f_i` are the coefficients of a convergent Laurent expansion of `R` on a torus.
+    The operator works for every such expansion.
+    When `R` is analytic at the origin and the Taylor expansion is used, `f_{nr} = 0` for `n < 0`, so `S(t)` is
+    the usual power-series diagonal `\sum_{n \geq 0} f_{nr} t^n`. Set ``one_sided=True`` to
+    annihilate only this nonnegative part for general Laurent expansions. This uses the
+    Cauchy integrand `R(x)/(x_1 \cdots x_d (1 - t/x^r))` and may cost more than the default
+    transformation, because it integrates over 1 extra variable.
+
     INPUT:
 
-    * ``R`` -- A rational function, either an element of ``SymbolicRing`` or the Fraction Field of a Multivariate Polynomial Ring.
+    * ``R`` -- A rational function with rational number coefficients, either an element of ``SymbolicRing`` or the Fraction Field of a Multivariate Polynomial Ring.
     * ``r`` -- (Optional) A vector of integers specifying the direction of the diagonal, taken as the all ones vector if not specified.
     * ``vari`` -- (Optional) A vector of all variables appearing in ``R``, used to fix the order of the variables for computation. Taken as ``R.variables()`` if not specified.
     * ``Dt`` -- (Optional) The name for the differential symbol in the output, taken as ``Dt`` by default.
@@ -67,11 +76,15 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
       multiprocessing.
     * ``ensure_termination`` -- (Optional) Some speedups (e.g. rank specialization in Stage 2) lack termination guarantees,
       but failure is extremely unlikely. Setting to ``True`` forces execution to fall back to slower methods with guaranteed termination.
+    * ``one_sided`` -- (Optional) If ``True``, annihilate
+      `\sum_{n \geq 0} f_{nr}t^n` on each torus where ``R`` has a convergent
+      Laurent expansion. The current ``minimize`` routine does not support
+      this mode.
 
     OUTPUT:
 
     * ``L`` -- An element of the differential ``OreAlgebra`` in ``t`` and ``Dt``
-      that annihilates the `r`-diagonal of ``R``; without ``ore_algebra``, an
+      that annihilates the specified `r`-diagonal of ``R``; without ``ore_algebra``, an
       element of Sage's ``OrePolynomialRing`` over ``QQ[t]``. With
       ``minimize=True``, this may be a verified right divisor of the original
       operator.
@@ -131,6 +144,22 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
         sage: M.order() <= L.order()  # optional - ore_algebra
         True
 
+    On the annulus `1/2 < |xy| < 1`, the one-sided diagonal below is
+    `1/(1-s)`, while its two-sided diagonal also contains `1/(1-2s)`.
+
+    ::
+
+        sage: x, y, s = var('x y s')
+        sage: H = 1/(1-x*y) + 1/(1-2*x*y)
+        sage: L, cert = compute_diagonal_annihilator(H, vari=[x, y], t=s,
+        ....:     one_sided=True, certify=True, reduction_order=1)
+        sage: verify_certificate(cert)
+        True
+        sage: P = PolynomialRing(QQ, 's'); K = P.fraction_field(); q = K.gen()
+        sage: Y = 1/(1-q)
+        sage: sum(K(P(c.list())) * Y.derivative(q, i) for i, c in enumerate(L.list()))
+        0
+
     Without ``ore_algebra``, the operator is a Sage ``OrePolynomial``. The
     import warning appears once when starting a session without that package:
 
@@ -159,14 +188,18 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
         Our package's method for minimization also requires ``OreAlgebra``, hence why we strongly recommend it.
     """
 
+    if one_sided and minimize:
+        raise ValueError("minimize=True is not supported for one-sided Laurent diagonals.")
+
     # Validate inputs and "normalize" arguments so R is symbolic, r and vari are defined
     # (with vari consisting of "standardized" symbolic variables that can be cleared at the end of compute_period_annihilator),
     # vari / r - entry order is optimized for minimal complexity in the resulting diagonal transformation,
-    # and t and Dt are defined.
+    # and t and Dt are defined. Also check that coefficients are rational!
     R_normalized, r, vari_normalized, Dt, t = normalize_diagonal_arguments(R,r,vari,Dt,t)
 
     # The diagonal is (2 pi i)^(1-d) times the integral of the diagonal integrand G over a
-    # torus |x_i| = eps_i (any convergent Laurent expansion is extracted over such a torus),
+    # torus |x_i| = eps_i (any convergent Laurent expansion is extracted over such a torus; the integral
+    # picks up f_{nr} for all n in ZZ, i.e. the two-sided diagonal, which is the Taylor diagonal when R is analytic at 0),
     # so the torus contract of Lemma 9.1(i) suffices: walk over all torus variables by default.
     if minimize_denom_deg is None:
         minimize_denom_deg = True
@@ -185,6 +218,24 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
             ensure_termination=ensure_termination)
         SR.cleanup_var(u)
         return L
+
+    if one_sided:
+        # Use the expansion from Section 3.2.2 of Melczer's "Introduction to Analytic Combinatorics"
+        _vtmp = None
+        if t in vari_normalized:
+            _vtmp = SR.temp_var()
+            R_normalized = R_normalized.subs({t: _vtmp})
+            vari_normalized = [_vtmp if v == t else v for v in vari_normalized]
+        xr = prod(v**ri for v, ri in zip(vari_normalized, r))
+        G = R_normalized * prod(v**(ri-1) for v, ri in zip(vari_normalized, r)) / (xr-t)
+        try:
+            return compute_period_annihilator(
+                G, t, Dt, reduction_order=reduction_order, certify=certify,
+                minimize_denom_deg=minimize_denom_deg, ncpus=ncpus,
+                ensure_termination=ensure_termination)
+        finally:
+            if _vtmp is not None:
+                SR.cleanup_var(_vtmp)
         
     # Edge case: If R is univariate, then we can compute a first order operator for it.
     if len(vari_normalized) == 1:
@@ -406,6 +457,18 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
             assert t.parent() == SR, "If R is symbolic, then t must be a symbolic ring element as well."
     vari = [v for v in R.variables() if v != t]
     
+    # Check that coefficients of R are rational (TODO: Add algebraic coefficients.)
+    # assert R.is_rational_expression(), "R must be a symbolic rational function or fraction field element."
+    # Rnum = R.numerator()
+    # Rdenom = R.denominator()
+    # Rnumcoeffs = Rnum.coefficients()
+    # Rdenomcoeffs = Rdenom.coefficients()
+    # assert (all(_is_rational_number(c) for c in Rnumcoeffs) and
+    #     all(_is_rational_number(c) for c in Rdenomcoeffs)), "The coefficients of ``R`` must be in ``QQ``. Algebraic coefficients to be added in a later release."
+    assert _has_rational_coefficients(R), "The coefficients of ``R`` must be in ``QQ``. Algebraic coefficients to be added in a later release."
+
+
+
     # Define base field and set up variables
     F = QQ  # TODO: Add Possiblity of working over algebraically defined coefficients.
     K = PolynomialRing(F,t_name).fraction_field()
@@ -434,7 +497,6 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
     a,f,q = compute_prepared_fraction(Fhom)
     verbose(f"The prepared fraction has the form (a,f,q) = {(a,f,q)}",level=1)
 
-
     # Build OreAlgebra object associated with this ring (if possible)
     # First, recast A as the poly ring in t over F[x_0,...,x_n]
     _A_iso = PolynomialRing(F,t)
@@ -449,6 +511,7 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
         Alg = PolynomialRing(_A_iso, Dt,order='degrevlex')
         Alg = OrePolynomialRing(_A_iso, _A_iso.derivation(), Dt)
         Dt = Alg.gen()
+
 
     verbose("Starting to compute Picard-Fuchs operator using evaluation-interpolation.",level=1)
 

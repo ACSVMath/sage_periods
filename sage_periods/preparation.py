@@ -548,3 +548,17 @@ def _probe_reduction_order_helper(a, f, r, ensure_termination, first_prime=None,
                 return None
 
             raise
+
+
+# Random helper functions used in preparation stage
+
+def _has_rational_coefficients(R):
+    Rs = SR(R)
+    if not Rs.is_rational_expression():
+        return False
+    try:
+        Rs.numerator().polynomial(QQ)
+        Rs.denominator().polynomial(QQ)
+        return True
+    except (TypeError, ValueError):
+        return False

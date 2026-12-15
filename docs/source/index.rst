@@ -7,7 +7,7 @@ Our methods are based on the MAGMA `package <https://github.com/lairez/periods>`
 
 Most users will need only the functions:
 
-- :func:`compute_diagonal_annihilator <sage_periods.picard_fuchs.compute_diagonal_annihilator>` - Takes a symbolic rational function :math:`F(x_1,\dots,x_d)` and a *direction vector* :math:`\mathbf{r}\in\mathbb{N}^d` and computes an operator representing a linear ODE with polynomial coefficients annihilating the :math:`\mathbf{r}`-*diagonal* :math:`S(t) = \sum_{n \geq 0}f_{n\mathbf{r}}t^n` defined by the coefficients :math:`f_{\mathbf{i}}` of *any* convergent Laurent expansion of :math:`F`. By default the *main diagonal* :math:`\mathbf{r}=\mathbf{1}` is chosen.
+- :func:`compute_diagonal_annihilator <sage_periods.picard_fuchs.compute_diagonal_annihilator>` - Takes a symbolic rational function :math:`F(x_1,\dots,x_d)` and a *direction vector* :math:`\mathbf{r}\in\mathbb{N}^d`. By default it computes a linear differential operator annihilating the two-sided :math:`\mathbf{r}`-*diagonal* :math:`S(t) = \sum_{n \in \mathbb{Z}}f_{n\mathbf{r}}t^n` of any convergent Laurent expansion of :math:`F`. For the Taylor expansion of a function analytic at the origin, this is the usual power-series diagonal. Pass ``one_sided=True`` to annihilate :math:`\sum_{n\geq0}f_{n\mathbf{r}}t^n` instead, if you're working with a different Laurent expansion. By default the *main diagonal* :math:`\mathbf{r}=\mathbf{1}` is chosen.
 
 - :func:`compute_period_annihilator <sage_periods.picard_fuchs.compute_period_annihilator>` - Takes a symbolic rational function :math:`R(x_1,\dots,x_d,t)` and computes an operator representing a linear ODE with polynomial coefficients annihilating all *period integrals* :math:`P(t) = \int_\Gamma R(\mathbf{x},t) d\mathbf{x}` for suitable closed chains of integration :math:`\Gamma`.
 
@@ -95,6 +95,17 @@ This denominator reduction is applied automatically for diagonals.
    Wall time: 12.7 s
    Order: 4, Degree: 9
 
+For a Laurent expansion on an annulus, the one-sided diagonal can differ from the default two-sided diagonal. Set ``one_sided=True`` to use the Cauchy integrand :math:`F(\mathbf{x})/\big(x_1\cdots x_d(1-t/\mathbf{x}^{\mathbf{r}})\big)`, whose picard-fuchs operator annihilates :math:`\sum_{n\geq0}f_{n\mathbf{r}}t^n`.
+
+.. code-block:: ipycon
+
+   sage: x, y, s = var('x y s')
+   sage: F = 1/(1-x*y) + 1/(1-2*x*y)
+   sage: # On 1/2 < |x*y| < 1, the one-sided diagonal is 1/(1-s).
+   sage: L = compute_diagonal_annihilator(F, vari=[x,y], t=s, one_sided=True)
+
+
+.. note:: This keeps one more integration variable, so the default transformation is usually faster. For a Taylor expansion at the origin, the two diagonals agree.
 
 Further examples can be found in the documentation for each function.
 
