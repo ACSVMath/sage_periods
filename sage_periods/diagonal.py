@@ -73,7 +73,7 @@ def normalize_diagonal_arguments(R, r = None, vari = None, Dt = None, t = None):
 
     # Default behavior if the user does not pass t nor Dt
     if t == None and Dt == None:
-        t = SR.var('t') # This gets cleaned up somewhere, but I don't know where !!
+        t = SR.var('t')  # !! We are creating a symbolic variable, but it doesn't get added to namespace, so it shouldn't be a problem.
         Dt = 'Dt'
     t = SR(t)
 

@@ -12,7 +12,6 @@ from sage.rings.rational_field import QQ
 from sage.symbolic.ring import SR
 from sage.matrix.constructor import matrix
 from sage.arith.misc import random_prime
-from sage.misc.reset import reset
 
 # Imports from our modules
 # from .reconstruction import ReconstructionData, compute_reductions_dependency, recon_add_rat
@@ -37,7 +36,7 @@ else:
 from sage.misc.verbose import verbose, set_verbose
 
 
-def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, reduction_order = None, minimize = False, certify = False, minimize_denom_deg = None, ncpus = 1, ensure_termination = False, one_sided = False):
+def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, reduction_order = None, minimize = False, certify = False, minimize_denom_deg = None, ensure_termination = False, one_sided = False):
     r"""
     Given a symbolic rational function `R(x_1,...,x_d)`, compute a D-finite equation annihilating the `r`-diagonal of `R`.
 
@@ -72,8 +71,6 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
       lowering the denominator degree (see :func:`~sage_periods.picard_fuchs.compute_period_annihilator`); can
       greatly speed up computation. ``None`` (default) and ``True`` both apply it
       over all torus variables, ``False`` disables it.
-    * ``ncpus`` -- (Optional) Parameter specifying number of CPU cores to use for
-      multiprocessing.
     * ``ensure_termination`` -- (Optional) Some speedups (e.g. rank specialization in Stage 2) lack termination guarantees,
       but failure is extremely unlikely. Setting to ``True`` forces execution to fall back to slower methods with guaranteed termination.
     * ``one_sided`` -- (Optional) If ``True``, annihilate
@@ -191,10 +188,8 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
     if one_sided and minimize:
         raise ValueError("minimize=True is not supported for one-sided Laurent diagonals.")
 
-    # Validate inputs and "normalize" arguments so R is symbolic, r and vari are defined
-    # (with vari consisting of "standardized" symbolic variables that can be cleared at the end of compute_period_annihilator),
-    # vari / r - entry order is optimized for minimal complexity in the resulting diagonal transformation,
-    # and t and Dt are defined. Also check that coefficients are rational!
+    # Validate inputs and normalize R, r, vari, t, and Dt. The direction and
+    # variable order are chosen to simplify the diagonal transformation.
     R_normalized, r, vari_normalized, Dt, t = normalize_diagonal_arguments(R,r,vari,Dt,t)
 
     # The diagonal is (2 pi i)^(1-d) times the integral of the diagonal integrand G over a
@@ -204,17 +199,13 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
     if minimize_denom_deg is None:
         minimize_denom_deg = True
     
-    # !! vari and r may be reordered in order to make our diagonal transformation "nicer."
-    # Also, if R was an element in a fraction field, we will have created symbolic variables
-    
-
     # Corner case: If R is constant then it is its own diagonal. 
     if R_normalized.is_constant():
         u = SR.temp_var()
         period_input = R_normalized/u if R_normalized else u
         L = compute_period_annihilator(
             period_input, t, Dt, reduction_order=reduction_order, certify=certify,
-            minimize_denom_deg=minimize_denom_deg, ncpus=ncpus,
+            minimize_denom_deg=minimize_denom_deg,
             ensure_termination=ensure_termination)
         SR.cleanup_var(u)
         return L
@@ -231,7 +222,7 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
         try:
             return compute_period_annihilator(
                 G, t, Dt, reduction_order=reduction_order, certify=certify,
-                minimize_denom_deg=minimize_denom_deg, ncpus=ncpus,
+                minimize_denom_deg=minimize_denom_deg,
                 ensure_termination=ensure_termination)
         finally:
             if _vtmp is not None:
@@ -251,7 +242,7 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
 
             L, cert = compute_period_annihilator(
                 G, t, Dt, reduction_order=reduction_order, certify=True,
-                minimize_denom_deg=minimize_denom_deg, ncpus=ncpus,
+                minimize_denom_deg=minimize_denom_deg,
                 ensure_termination=ensure_termination)
             
             if _vtmp is not None:
@@ -292,7 +283,7 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
             Ring_min = PolynomialRing(QQ,Rvars).fraction_field()
             P = Ring_min(R_normalized).numerator()
             Q = Ring_min(R_normalized).denominator()
-            minimized = minimize_diagonal_annihilator(L,P,Q,r,L.parent().base_ring().gen(),ncpus=ncpus)
+            minimized = minimize_diagonal_annihilator(L,P,Q,r,L.parent().base_ring().gen(),ncpus=1)
             return (minimized, cert) if certify else minimized
         else:
             return (L, cert) if certify else L
@@ -305,14 +296,10 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
     # Compute period operator and/or certificates
     L = compute_period_annihilator(
         G, t, Dt, reduction_order=reduction_order, certify=certify,
-        minimize_denom_deg=minimize_denom_deg, ncpus=ncpus,
+        minimize_denom_deg=minimize_denom_deg,
         ensure_termination=ensure_termination)
     if certify:
         L, cert = L
-
-    # Clear symbolic variables that we created in normalize_diagonal_arguments.
-    for v in vari_normalized:
-        reset(str(v))
 
     # Minimize the diagonal operator using recurrence guessing,
     # plus rigourous verification of the minimization.
@@ -321,13 +308,13 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
         Ring_min = PolynomialRing(QQ,Rvars).fraction_field()
         P = Ring_min(R_normalized).numerator()
         Q = Ring_min(R_normalized).denominator()
-        minimized = minimize_diagonal_annihilator(L,P,Q,r,L.parent().base_ring().gen(),ncpus=ncpus)
+        minimized = minimize_diagonal_annihilator(L,P,Q,r,L.parent().base_ring().gen(),ncpus=1)
         return (minimized, cert) if certify else minimized
     else:
         return (L, cert) if certify else L
 
     
-def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False, minimize_denom_deg = None, ncpus = 1, ensure_termination=False):
+def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False, minimize_denom_deg = None, ensure_termination=False):
     r"""
     Given a symbolic rational function `R(t,x_1,...,x_n)`, compute a D-finite equation
     annihilating the period integrals (i.e., residues) of `R` with respect to `x_1,...,x_n`.
@@ -348,8 +335,6 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
       `x_i`; the output is then only guaranteed to annihilate periods over
       cycles in the torus `(\mathbb{C}^*)^n` (e.g. residues, diagonals,
       constant terms). ``False``: disabled.
-    * ``ncpus`` -- (Optional) Parameter specifying number of CPU cores to use for
-      multiprocessing.
     * ``ensure_termination`` -- (Optional) Some speedups (e.g. rank specialization in Stage 2) lack termination guarantees,
       but failure is extremely unlikely. Setting to ``True`` forces execution to fall back to slower methods with guaranteed termination.
 
@@ -481,8 +466,8 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
         try:
             return compute_period_annihilator(
                 R/u if R else u, t, Dt, reduction_order=reduction_order,
-                certify=True, minimize_denom_deg=minimize_denom_deg,
-                ncpus=ncpus, ensure_termination=ensure_termination)
+                certify=True, minimize_denom_deg=minimize_denom_deg, 
+                ensure_termination=ensure_termination)
         finally:
             SR.cleanup_var(u)
 
@@ -550,7 +535,7 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
     if reduction_order is None:
         verbose("Choosing the reduction order by probing modulo one prime.",level=1)
         # NOTE: This function modifies profile in place
-        r, seed, degree_hint = probe_reduction_order(a, f,ensure_termination, profile=profile, coefficient_data=coefficient_data) # Future: add , "ncpus=ncpus", passed in from caller.
+        r, seed, degree_hint = probe_reduction_order(a, f,ensure_termination, profile=profile, coefficient_data=coefficient_data)
         verbose(f"Auto-probe selected reduction order r = {r}.",level=1)
     else:
         r = Integer(reduction_order)
