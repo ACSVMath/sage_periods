@@ -498,7 +498,8 @@ def first_coordinate_section(R, z1, m, u=None, vari=None):
 
     ::
 
-            sage: var('t x y')
+            sage: from sage_periods.diagonal import first_coordinate_section
+            sage: t, x, y = var('t x y')
             sage: F = 1/(1-x-y-x*y**3)
             sage: r=[2,3]
             sage: first_coordinate_section(F,x, 2)

@@ -33,11 +33,12 @@ the GitHub repository, run
 Examples
 --------
 
-After importing :func:`compute_diagonal_annihilator<sage_periods.picard_fuchs.compute_diagonal_annihilator>` as above, one can run
+Import :func:`compute_diagonal_annihilator<sage_periods.picard_fuchs.compute_diagonal_annihilator>` and run
 
 .. code-block:: ipycon
 
-   sage: var('x y')
+   sage: from sage_periods import compute_diagonal_annihilator
+   sage: x, y = var('x y')
    sage: F = 1/(1-x-y)
    sage: compute_diagonal_annihilator(F)
    (t - 1/4)*Dt + 1/2
@@ -54,7 +55,8 @@ To certify that a computed operator is correct (at the expense of a longer compu
 
 .. code-block:: ipycon
 
-   sage: var('x y')
+   sage: from sage_periods import compute_diagonal_annihilator
+   sage: x, y = var('x y')
    sage: F = 1/(1-x-y)
    sage: L, cert = compute_diagonal_annihilator(F,certify=True)
    sage: print(L)
@@ -66,14 +68,15 @@ You can also attempt to obtain an annihilating operator of lower order via recur
 
 .. code-block:: ipycon
 
-   sage: var('x y z s')
+   sage: from sage_periods import compute_diagonal_annihilator
+   sage: x, y, z, s = var('x y z s')
    sage: F = ((1 + x)*(1 + y)*(1 + z)) / (1 - s*((1 + x*y)*(1 + z^2)*(x + y)+ (1 + x^2)*(1 + y^2)*z))
    sage: L = compute_diagonal_annihilator(F,minimize=False)
    sage: print(f"Order: {L.order()}, Degree: {L.degree()}")
-   sage: Lmin = compute_diagonal_annihilator(F,minimize=True)
-   sage: print(f"Order: {Lmin.order()}, Degree: {Lmin.degree()}")
    Order: 8, Degree: 22
+   sage: Lmin = compute_diagonal_annihilator(F,minimize=True)
    Minimization: order 8 reduced to certified order 4.
+   sage: print(f"Order: {Lmin.order()}, Degree: {Lmin.degree()}")
    Order: 4, Degree: 7
 
 .. note:: Minimization only works for diagonals of *Taylor* series expansions, not general Laurent expansions. In particular, we need ``R`` to have nonzero denominator at the origin.
@@ -88,8 +91,9 @@ selected Taylor expansion.
 
 .. code-block:: ipycon
 
-   sage: from sage_periods import get_certified_operator, verify_certificate
-   sage: Lmin, cert = compute_diagonal_annihilator(1/(1-x-y),
+   sage: from sage_periods import compute_diagonal_annihilator, get_certified_operator, verify_certificate
+   sage: x, y = var('x y')
+   sage: Lmin, cert = compute_diagonal_annihilator(1/(1-x-y), 
    ....:     minimize=True, certify=True)
    sage: Lcert = get_certified_operator(Lmin, cert)
    sage: verify_certificate(cert)
@@ -100,22 +104,21 @@ This denominator reduction is applied automatically for diagonals.
 
 .. code-block:: ipycon
 
-   sage: p = 1/w^2/x/y/z + 1/w/x^2/y/z + z + x + y + w
-   sage: %time L = compute_period_annihilator(1/((1-t*p)*w*x*y*z),t,"Dt",minimize_denom_deg=False)
-   sage: print(f"Order: {L.order()}, Degree: {L.degree()}")
-   sage: %time Lmin = compute_period_annihilator(1/((1-t*p)*w*x*y*z),t,"Dt",minimize_denom_deg=True)
-   sage: print(f"Order: {Lmin.order()}, Degree: {Lmin.degree()}")
-   CPU times: user 53.4 s, sys: 67.5 ms, total: 53.5 s
-   Wall time: 1min 23s
+   sage: from sage_periods import compute_period_annihilator
+   sage: w, x, y, z, t = var('w x y z t')
+   sage: p = 1/w^2/x/y/z + 1/w/x^2/y/z + z + x + y + w  
+   sage: L = compute_period_annihilator(1/((1-t*p)*w*x*y*z),t,"Dt",minimize_denom_deg=False)
+   sage: print(f"Order: {L.order()}, Degree: {L.degree()}")  
    Order: 21, Degree: 50
-   CPU times: user 7.67 s, sys: 39 ms, total: 7.71 s
-   Wall time: 12.7 s
+   sage: Lmin = compute_period_annihilator(1/((1-t*p)*w*x*y*z),t,"Dt",minimize_denom_deg=True)
+   sage: print(f"Order: {Lmin.order()}, Degree: {Lmin.degree()}")
    Order: 4, Degree: 9
 
 For a Laurent expansion on an annulus, the one-sided diagonal can differ from the default two-sided diagonal. Set ``one_sided=True`` to use the Cauchy integrand :math:`F(\mathbf{x})/\big(x_1\cdots x_d(1-t/\mathbf{x}^{\mathbf{r}})\big)`, whose picard-fuchs operator annihilates :math:`\sum_{n\geq0}f_{n\mathbf{r}}t^n`.
 
 .. code-block:: ipycon
 
+   sage: from sage_periods import compute_diagonal_annihilator
    sage: x, y, s = var('x y s')
    sage: F = 1/(1-x*y) + 1/(1-2*x*y)
    sage: # On 1/2 < |x*y| < 1, the one-sided diagonal is 1/(1-s).

@@ -54,7 +54,8 @@ def compute_homogenization(R, k=None, t = None, homog_var = None):
 
     ::
 
-            sage: var('t x y')
+            sage: from sage_periods.preparation import compute_homogenization
+            sage: t, x, y = var('t x y')
             sage: F = 1/(1-t*x*y + y**2)
             sage: compute_homogenization(F)
             Traceback (most recent call last):
@@ -65,7 +66,7 @@ def compute_homogenization(R, k=None, t = None, homog_var = None):
 
     ::
 
-            sage: var('h')
+            sage: h = var('h')
             sage: compute_homogenization(F,t=t,homog_var=h)
             -1/(h^3*(t*x*y/h^2 - y^2/h^2 - 1))
 
@@ -99,7 +100,7 @@ def compute_homogenization(R, k=None, t = None, homog_var = None):
             sage: compute_homogenization(F_frac,t=t,homog_var = A.gens()[2])
             Traceback (most recent call last):
             ...
-            AssertionError: If R is a member of a fraction field, put the homogenizing variable as last generator of R's parent ring.
+            AssertionError: Only provide t and homog_var if R is in the Symbolic Ring.
 
     """
     assert R.parent() != SR or (t != None and homog_var != None), "You must provide t and homog_var if R is in the Symbolic Ring."
@@ -146,7 +147,8 @@ def compute_prepared_fraction(R,t = None):
 
     ::
 
-            sage: var('t x y')
+            sage: from sage_periods.preparation import compute_prepared_fraction
+            sage: t, x, y = var('t x y')
             sage: F = 1/(1-t*x*y + y**2)
             sage: compute_prepared_fraction(F)
             Traceback (most recent call last):
@@ -161,7 +163,7 @@ def compute_prepared_fraction(R,t = None):
 
     ::
 
-            sage: var('h')
+            sage: h = var('h')
             sage: K = QQ[t].fraction_field()
             sage: A = K[x,y,h].fraction_field()
             sage: t = K.gen()

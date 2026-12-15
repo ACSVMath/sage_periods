@@ -461,6 +461,7 @@ def exterior_derivative(U, a):
 
     ::
 
+            sage: from sage_periods.rham_koszul import RhamKoszulData, exterior_derivative
             sage: R = PolynomialRing(QQ, ["x0", "x1"])
             sage: x0, x1 = R.gens()
             sage: f = x0**2 + x1**2

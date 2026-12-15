@@ -30,8 +30,6 @@ from .certificates import PeriodCertificate, verify_certificate
 from . import _is_ore_algebra_installed
 if _is_ore_algebra_installed:
     from ore_algebra import OreAlgebra
-else:
-    print("Warning: 'ore_algebra' is not installed. Operators will be output as dense univariate OrePolynomials in Q[t][Dt]. Some features may be disabled.")
 
 from sage.misc.verbose import verbose, set_verbose
 
@@ -95,7 +93,8 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
 
     ::
 
-        sage: var('t x y')
+        sage: from sage_periods import compute_diagonal_annihilator, verify_certificate
+        sage: t, x, y = var('t x y')
         sage: F = 1/(1-x-y-x*y**3)
         sage: compute_diagonal_annihilator(F)
         (t^6 + 2/3*t^5 + 5/9*t^4 + 4/9*t^3 - 1/9*t^2 - 2/81*t + 1/243)*Dt^2 + (4*t^5 + 10/3*t^4 + 8/9*t^2 - 4/27*t + 2/81)*Dt + 2*t^4 + 2*t^3 - 2/3*t^2 - 2/27*t - 8/81
@@ -123,8 +122,7 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
 
     ::
 
-        sage: from sage_periods import verify_certificate
-        sage: var('a b c')
+        sage: a, b, c = var('a b c')
         sage: G = 1/(1-a-b-c)
         sage: L, cert = compute_diagonal_annihilator(G, reduction_order=2,
         ....:     minimize_denom_deg=False, certify=True)
@@ -353,7 +351,8 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
 
     ::
 
-            sage: var('t x y')
+            sage: from sage_periods import compute_period_annihilator, verify_certificate
+            sage: t, x, y = var('t x y')
             sage: F = (1+y*x+t)/(1-x*t+x/y)
             sage: compute_period_annihilator(F,t,'Dt')
             (t^4 + t^3 + 3*t)*Dt + t^3 + 2*t^2 + 12
@@ -370,7 +369,7 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
     ::
 
             sage: # Apery example 
-            sage: var('w z t')
+            sage: w, z, t = var('w z t')
             sage: F = 1/(1-(1-x*y)*z-t*x*y*z*(1-x)*(1-y)*(1-z))
             sage: compute_period_annihilator(F,t,'Dt')
             (t^8 - 257551/5980*t^7 + 434946/1495*t^6 + 374641/598*t^5 - 528511/1495*t^4 + 58941/5980*t^3)*Dt^4 + (170/13*t^7 - 2993981/5980*t^6 + 5837574/1495*t^5 + 8354793/2990*t^4 - 3626052/1495*t^3 + 54575/1196*t^2)*Dt^3 + (565/13*t^6 - 8477641/5980*t^5 + 68078253/5980*t^4 - 4844873/5980*t^3 - 20736217/5980*t^2 + 6549/230*t)*Dt^2 + (475/13*t^5 - 2841061/2990*t^4 + 10195067/1495*t^3 - 92604/23*t^2 - 15836/23*t - 2183/598)*Dt + 53/13*t^4 - 223701/2990*t^3 + 864791/2990*t^2 - 815887/2990*t + 10915/598
