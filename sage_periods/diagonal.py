@@ -114,7 +114,7 @@ def normalize_diagonal_arguments(R, r = None, vari = None, Dt = None, t = None):
             assert set(vari) == set(Rvariables_symbolic) and len(vari)==d, "The set of variables contained in vari must exactly equal the set of variables contained in R."
         else:
             assert all(x in R_parent.gens() for x in vari), "Since R is a fraction field element, vari must contain only elements of R's parent."
-            assert set(vari) == set(Rvariables_poly) and len(vari) == d, "set(vari) must exactly equal the set of variables contained in R."
+            assert set(vari) == set(Rvariables_poly) and len(vari) == d, "set(vari) must exactly equal the set of variables contained in R, *including type.*"
     else:
         if R_parent == SR:
             vari = Rvariables_symbolic

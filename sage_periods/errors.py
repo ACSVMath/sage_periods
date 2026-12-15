@@ -38,6 +38,10 @@ class BadPrimeError(SagePeriodsError):
         sage: e = BadPrimeError('bad prime', 7, 'lifting')
         sage: (e.prime, e.stage)
         (7, 'lifting')
+        sage: from pickle import dumps, loads
+        sage: restored = loads(dumps(e))
+        sage: (str(restored), restored.prime, restored.stage)
+        ('bad prime', 7, 'lifting')
     """
     def __init__(self, message, prime, stage): # stage: "gauss_manin", "dependency", "lifting"
         r"""Create error for ``prime`` at ``stage``.
@@ -59,7 +63,9 @@ class BadPrimeError(SagePeriodsError):
         super().__init__(message)
         self.prime = prime
         self.stage = stage
-    pass
+
+    def __reduce__(self):
+        return (type(self), (self.args[0], self.prime, self.stage))
 
 class NeedMorePrimesError(SagePeriodsError):
     r"""Signal that we either:
@@ -103,6 +109,10 @@ class ReductionOrderTooSmallError(SagePeriodsError):
         sage: from sage_periods.errors import ReductionOrderTooSmallError
         sage: ReductionOrderTooSmallError('increase order', 2).r
         2
+        sage: from pickle import dumps, loads
+        sage: restored = loads(dumps(ReductionOrderTooSmallError('retry', 2)))
+        sage: (str(restored), restored.r)
+        ('retry', 2)
     """
     def __init__(self, message, r):
         r"""Create error for attempted reduction order ``r``.
@@ -122,4 +132,6 @@ class ReductionOrderTooSmallError(SagePeriodsError):
         """
         super().__init__(message)
         self.r = r
-    pass
+
+    def __reduce__(self):
+        return (type(self), (self.args[0], self.r))
