@@ -2,16 +2,25 @@ r"""
 Methods for doing evaluation-interpolation, rational reconstruction, and the Chinese remainder theorem.
 """
 
+from sage.arith.misc import CRT_list
+from sage.rings.finite_rings.integer_mod_ring import Integers
+from sage.matrix.constructor import Matrix
 from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
 from sage.rings.rational_field import QQ
+from sage.structure.sequence import Sequence
 from sage.rings.integer_ring import ZZ
+from sage.arith.misc import crt
 from sage.arith.misc import gcd
 from sage.arith.functions import lcm
 from sage.matrix.constructor import matrix
-from sage.modules.free_module_element import vector
+from sage.structure.element import parent
 from sage.misc.misc_c import prod
+from sage.arith.misc import rational_reconstruction
+from sage.modules.free_module_element import vector
 
-from .errors import BadPrimeError, NeedMorePrimesError
+from collections import Counter # For Stage 3
+
+from sage.misc.verbose import verbose, set_verbose
 
 # For slots in ReconstructionData class
 from dataclasses import dataclass, field
@@ -21,67 +30,77 @@ from dataclasses import dataclass, field
 
 def cauchy_interp_rational_fn(K, pairs, criterion="total_degree"):
     r"""
-    Interpolate a rational function from sample pairs using ``criterion``.
+    Performs Cauchy interpolation across all k from 0 to len(pairs) inclusive and chooses
+    the "best" rational output according to ``criterion``.
 
-    The possible criteria are
+    The possible criterion are
 
     - ``total_degree``: minimize ``deg(num)+deg(den)``
     - ``max_degree``:   minimize ``max(deg(num),deg(den))``
     - ``den_degree``:   minimize ``deg(den)`` then ``deg(num)``
 
-    The Cauchy interpolation occurs over `\mathbb{F}_p`, following von zur Gathen--Gerhard Section 5.8, Corollary 5.18.
+    The Cauchy interpolation occurs over $\mathbb{F}_p$, following von zur Gathen--Gerhard Section 5.8, Corollary 5.18.
 
     This is an internal function for sage_periods, and is not meant to be called by the user.
 
     INPUT:
 
-    * ``K`` -- A Sage fraction field, typically `GF(p)(t)`, in which the reconstructed function `h(t)` lies.
-    * ``pairs`` -- An iterable of ``(u_i, v_i)`` pairs with each `v_i` in `GF(p)` and each `u_i` coercible to `GF(p)`
-      (for example `u_i \in \mathbb Q` with denominator not divisible by `p`).
+    * ``K`` -- A Sage fraction field, typically $GF(p)(t)$, in which the reconstructed function $h(t)$ lies.
+    * ``pairs`` -- A Python list ``[(u_i, v_i), ...]`` with each $v_i$ in $GF(p)$ and each $u_i$ coercible to $GF(p)$
+      (for example $u_i \in \mathbb Q$ with denominator not divisible by $p$).
     * ``criterion`` -- (Optional) A string specifying how to choose the "best" admissible reconstruction among the EEA candidates.
       Supported values are ``total_degree``, ``max_degree``, and ``den_degree``.
 
     OUTPUT:
 
-    * ``h`` -- An element of `GF(p)(t)` such that `h(u_i) = v_i` for all sample pairs,
-      with `\deg(\mathrm{numer}) < k` and `\deg(\mathrm{denom}) \leq \mathrm{len}(\mathrm{pairs})-k` for some admissible `k` if the reconstruction is solvable.
-      The gcd test from Cor. 5.18 excludes denominators vanishing at sample points.
-      Polynomial interpolation (denominator 1) always supplies an admissible candidate.
+    * ``h`` -- An element of $GF(p)(t)$ such that $h(u_i) = v_i$ for all sample pairs,
+      with $\deg(\mathrm{numer}) < k$ and $\deg(\mathrm{denom}) \leq \mathrm{len}(\mathrm{pairs})-k$ for some admissible $k$ if the reconstruction is solvable.
+      Raises ``ValueError`` if the Cor. 5.18 gcd test from von zur Gathen--Gerhard fails.
 
     ASSUMPTIONS: (not checked or handled gracefully)
 
-    * None of the points `u_i` have denominators divisible by `p`.
-    * The `u_i` are distinct.
+    * None of the points $u_i$ have denominators divisible by $p$.
+    * The $u_i$ are distinct.
+    * That $0 \leq k < \mathrm{len}(\mathrm{pairs})$.
 
     EXAMPLES:
 
-    A nontrivial example with an iterable of sample pairs:
+    A nontrivial example.
 
-    ::
-
-            sage: from sage_periods.reconstruction import cauchy_interp_rational_fn
-            sage: K = PolynomialRing(GF(97), "t").fraction_field()
+            sage: K = PolynomialRing(GF(97),"t").fraction_field()
             sage: t = K.gen()
             sage: Fp = K.base_ring()
-            sage: f = (t + 1)/(t + 2)
-            sage: u = [Fp(i) for i in range(5)]
-            sage: pairs = [(ui, f(ui)) for ui in u]
-            sage: cauchy_interp_rational_fn(K, iter(pairs))
-            (t + 1)/(t + 2)
+            sage: f = K.random_element()
+            sage: f
+            (70*t^2 + 38*t + 37)/(t^2 + 60*t + 8)
+            sage: u = [ Fp(i) for i in range(20)] 
+            sage: v = [f(u[i]) for i in range(20)]
+            sage: pairs = list(zip(u,v))
+            sage: cauchy_interp_rational_fn(K,pairs)
+            (70*t^2 + 38*t + 37)/(t^2 + 60*t + 8)        
 
-    A trivial example:
+    A trivial example.
 
-    ::
-
-            sage: cauchy_interp_rational_fn(K, [(ui, Fp(0)) for ui in u])
+            sage: v = [Fp(0) for i in range(20)]
+            sage: pairs = list(zip(u,v))
+            sage: cauchy_interp_rational_fn(K,pairs)
             0
+            
+    Changing criteria can be useful, depending on the application.
 
-    The denominator-degree criterion can choose a polynomial instead:
-
-    ::
-
-            sage: cauchy_interp_rational_fn(K, pairs, criterion="den_degree").denominator()
-            1
+            sage: K = PolynomialRing(GF(97),"t").fraction_field()
+            sage: t = K.gen()
+            sage: Fp = K.base_ring()
+            sage: f = K.random_element()
+            sage: f
+            (77*t^2 + 59*t + 12)/(t^2 + 36*t + 1)
+            sage: u = [ Fp(i) for i in range(20)] # This will probably be larger than the degree of f.
+            sage: v = [f(u[i]) for i in range(20)]
+            sage: pairs = list(zip(u,v))
+            sage: cauchy_interp_rational_fn(K,pairs,criterion='total_degree')
+            (77*t^2 + 59*t + 12)/(t^2 + 36*t + 1)
+            sage: cauchy_interp_rational_fn(K,pairs,criterion='den_degree')
+            72*t^19 + 27*t^18 + 58*t^17 + 39*t^16 + 41*t^15 + 52*t^14 + 81*t^13 + 92*t^12 + 72*t^11 + 30*t^10 + 70*t^9 + 29*t^8 + 21*t^7 + 51*t^6 + 22*t^5 + 79*t^4 + 40*t^3 + 41*t^2 + 50*t + 12
 
     """
 
@@ -92,6 +111,22 @@ def cauchy_interp_rational_fn(K, pairs, criterion="total_degree"):
     pts = [(F(u), F(v)) for (u, v) in pairs]
     g = R.lagrange_polynomial(pts)
     m = prod((t - ui) for (ui, _) in pts)
+
+    # Return the leading coefficient, or 1 when input is zero.
+    def lu(h):
+        return h.leading_coefficient() if h != 0 else F.one()
+
+    # Return the monic associate, or 0 when input is zero.
+    def normal(h):
+        return h / lu(h) if h != 0 else R.zero()
+
+    # By remark below Cor 5.18 in vzG-G, to check that gcd(r_j,t_j) = 1 it suffices to
+    # check that gcd(m,t_j) = 1. There is a solution if and only if this holds. 
+    def admissible(den):
+        if den != 0 and gcd(den,m) == 1:
+            return True
+        else:
+            return False
 
     # Evaluate a given (numerator, denominator) pair based on input criterion.
     def score(num, den):
@@ -105,21 +140,39 @@ def cauchy_interp_rational_fn(K, pairs, criterion="total_degree"):
             return (dd, dn)
         raise ValueError("Unknown criterion")
 
-    # Ordinary EEA suffices: scaling a remainder and its Bezout coefficient
-    # together does not change their quotient, degrees, or admissibility.
-    r0, r1 = m, g
-    t0, t1 = R.zero(), R.one()
-    best = (score(r1, t1), r1, t1)  # Polynomial interpolation is admissible.
+    # Extended Euclidean Algorithm (EEA) initialization (with monic remainders)
+    r0 = normal(m)
+    t0 = R.zero()
 
+    r1 = normal(g)
+    t1 = R(lu(g)**(-1))   # So r1 = t1*g
+
+    best = None
+    if admissible(t1):
+        best = (score(r1, t1), r1, t1)
+
+    # We now run our EEA loop. Modifies things in-place, so
+    # r2 = r_{i+1}, r1 = ri, r0 = r_{i-1}
+    # t2 = t_{i+1}, t1 = ti, t0 = t_{i-1}.
+
+    # For scoring, we run through the entire EEA keeping track
+    # of the lowest-scored admissible pair that we encounter.
     while r1 != 0:
-        q, r2 = r0.quo_rem(r1)
-        t2 = t0 - q * t1
-        candidate_score = score(r2, t2)
-        # A gcd is only needed for candidates that can improve the score.
-        if candidate_score < best[0] and t2 != 0 and gcd(t2, m) == 1:
-            best = (candidate_score, r2, t2)
+        q, rem = r0.quo_rem(r1)
+        inv_rho = lu(rem)**(-1)
+        r2 = inv_rho * rem
+        t2 = inv_rho * (t0 - q * t1)
+
+        if admissible(t2):
+            cand = (score(r2, t2), r2, t2)
+            if best is None or cand[0] < best[0]:
+                best = cand
+
         r0, r1 = r1, r2
         t0, t1 = t1, t2
+
+    if best is None:
+        raise ValueError("No admissible Cauchy reconstruction found from these sample points.")
 
     _, num_best, den_best = best
 
@@ -146,17 +199,16 @@ class ReconstructionData:
 
     This record keeps exact samples, compressed test values, current rational reconstructions,
     the set of already used points, and a candidate once reconstruction has stabilized.
-    ``first_tick`` (optionally) sets the sample count for the first reconstruction attempt.
     """
     vals: dict = field(default_factory=dict)
     recons: dict = field(default_factory=dict)
     tests: dict = field(default_factory=dict)
     candidate: object = None
+    num: int = 0
     points: set = field(default_factory=set)
     rand: dict = field(default_factory=dict)
     counter: int = 1
     nbticks: int = 1
-    first_tick: object = None  # Optional sample-count hint from an earlier prime.
 
     def __init__(self):
         r"""Create an empty reconstruction state record.
@@ -172,17 +224,17 @@ class ReconstructionData:
 
         OUTPUT:
 
-        * ``None`` -- This initializes the :class:`~sage_periods.reconstruction.ReconstructionData` instance in place.
+        * ``None`` -- This initializes the ``ReconstructionData`` instance in place.
         """
         self.vals = {}
         self.recons = {}
         self.tests = {}
         self.candidate = None
+        self.num=0
         self.points = set()
         self.rand = {}
         self.counter = 1
         self.nbticks=1
-        self.first_tick = None
         return
 
     def reset(self):
@@ -190,8 +242,7 @@ class ReconstructionData:
         Reset the reconstruction state to its empty initial configuration.
 
         This clears all cached samples, test values, current reconstructions,
-        recorded points, and any candidate accumulated so far. The scheduling
-        hint ``first_tick`` is preserved; it is not reconstructed data.
+        recorded points, and any candidate accumulated so far.
 
         INPUT:
 
@@ -199,24 +250,13 @@ class ReconstructionData:
 
         OUTPUT:
 
-        * ``None`` -- This resets the :class:`~sage_periods.reconstruction.ReconstructionData` instance in place.
-
-        EXAMPLES:
-
-        ::
-
-            sage: from sage_periods.reconstruction import ReconstructionData
-            sage: H = ReconstructionData()
-            sage: H.first_tick = 5
-            sage: H.points.add(1)
-            sage: H.reset()
-            sage: (H.first_tick, H.points)
-            (5, set())
+        * ``None`` -- This resets the ``ReconstructionData`` instance in place.
         """
         self.vals = {}
         self.recons = {}
         self.tests = {}
         self.candidate = None
+        self.num = 0
         self.points = set()
         self.rand = {}
         self.counter = 1
@@ -226,16 +266,16 @@ def recon_add_rat(H,val,point,xkey):
     r"""
     Reconstruction manager for evaluation-interpolation in our Gauss-Manin stage.
 
-    ``val`` is a tuple of matrices evaluated at the same point. Their entries
-    are reconstructed together, using only samples with the same key and shapes.
+    Here, ``val`` is a pair of the form $(\rho_0, B)$ where $\rho_0$ and $B$ are evaluated
+    objects obtained from ``gauss_manin_helper``. They're both matrices, but $\rho_0$ has dimensions 
+    $|M| \times 1$ matrix while $B$ has dimensions $|M| \times |M|$.
 
     This is an internal function for sage_periods, and is not meant to be called by the user.
 
     INPUT:
 
-    * ``H`` -- A :class:`~sage_periods.reconstruction.ReconstructionData` instance storing the state of the current evaluation/interpolation reconstruction.
-      Its value ``first_tick``, if set, schedules the first reconstruction attempt.
-    * ``val`` -- A tuple of evaluated Sage matrices.
+    * ``H`` -- A ``ReconstructionData`` instance storing the state of the current evaluation/interpolation reconstruction.
+    * ``val`` -- A pair ``(rho0, B)`` of evaluated Sage matrices, expressed in the same sampled basis.
     * ``point`` -- The evaluation point of the parameter at which ``val`` was computed.
     * ``xkey`` -- A hashable key encoding the sampled basis pattern; only samples with the same key are combined.
 
@@ -248,9 +288,6 @@ def recon_add_rat(H,val,point,xkey):
 
     Nontrivial example:
 
-    ::
-
-            sage: from sage_periods.reconstruction import ReconstructionData, recon_add_rat
             sage: K = PolynomialRing(GF(101), "t").fraction_field()
             sage: t = K.gen()
             sage: F = K.base_ring()
@@ -258,58 +295,63 @@ def recon_add_rat(H,val,point,xkey):
             sage: rho0_fun = matrix(K, [[t + 1], [2*t + 3]])
             sage: B_fun = matrix(K, [[1, t], [t**2, t + 2]])
             sage: def eval_matrix(M, u):
-            ....:     return matrix(F, M.nrows(), M.ncols(), [entry(u) for entry in M.list()])
-            sage: H.candidate is None
-            True
-            sage: # recon_add_rat only tries a full reconstruction after 1, 3, 6, 10, 15, ... samples.
+            sage:     return matrix(F, M.nrows(), M.ncols(), [entry(u) for entry in M.list()])
+            sage: 
+            sage: H.candidate
+            None
+            sage: # recon_add_rat only tries a full reconstruction after 1, 6, 15, ... samples.
             sage: # Using 15 points lets the stabilized reconstruction appear twice.
             sage: for u in range(15):
-            ....:     u_F = F(u)
-            ....:     rho0_eval = eval_matrix(rho0_fun, u_F)
-            ....:     B_eval = eval_matrix(B_fun, u_F)
-            ....:     recon_add_rat(H, (rho0_eval, B_eval), K(u), "fixed basis")
-            sage: H.candidate == (rho0_fun, B_fun)
-            True
+            sage:     u_F = F(u)
+            sage:     rho0_eval = eval_matrix(rho0_fun, u_F)
+            sage:     B_eval = eval_matrix(B_fun, u_F)
+            sage:     recon_add_rat(H, (rho0_eval, B_eval), K(u), "fixed basis")
+            sage: 
+            sage: H.candidate
+            ([  t + 1]
+            [2*t + 3], [    1     t]
+            [  t^2 t + 2])
             
     A trivial example.
-
-    ::
 
             sage: K = PolynomialRing(GF(5), "t").fraction_field()
             sage: F = K.base_ring()
             sage: H = ReconstructionData()
             sage: rho0_eval = matrix(F, 0, 1, [])
             sage: B_eval = matrix(F, 0, 0, [])
-            sage: H.candidate is None
-            True
+            sage: H.candidate
+            None
             sage: recon_add_rat(H, (rho0_eval, B_eval), K(0), "empty basis")
-            sage: H.candidate is None
-            True
-            sage: recon_add_rat(H, (rho0_eval, B_eval), K(1), "empty basis")
             sage: H.candidate
             ([], [])
 
     """
 
-    val = tuple(val)
-    shapes = tuple(M.dimensions() for M in val)
-    sizes = [M.nrows() * M.ncols() for M in val]
-    L = [entry for M in val for entry in M.list()]
-    key = (xkey, shapes)
+    # Flatten each matrix in val
+    L_rho0, shape_rho0 = Sequence(val[0].list()), val[0].dimensions()
+    L_B, shape_B = Sequence(val[1].list()), val[1].dimensions()
 
-    # An entirely empty sample still needs two distinct, matching points.
-    if not L:
-        if point not in H.points and H.recons.get(key) == "empty":
-            H.candidate = val
-        H.recons[key] = "empty"
+    # Handle corner cases
+    if len(L_rho0) == 0 and len(L_B) == 0:
         H.points.add(point)
+        H.candidate = (val[0], val[1])
         return
+    if len(L_rho0) == 0 or len(L_B) == 0:
+        raise ValueError("Inconsistent empty stage-1 data")
 
+    # Keep track of "breakpoint" between these two objects in conjoined vector,
+    # i.e. the length of first vector, which is the index of first entry of second vector.
+    bkpt = len(L_rho0)
+
+    # Join the two vectors into one; we'll run our reconstruction machinery on this
+    # single vector, then separate and rebuild the pair at the end using bkpt.
+    assert parent(L_rho0[0]) == parent(L_B[0]), "rho0 and B evaluations must have same universe!"
+    L = L_rho0 + L_B
     Kev = L[0].parent()
-    if any(M.base_ring() != Kev for M in val):
-        raise TypeError("All matrix entries must have the same base field.")
     K = point.parent()
     Rt = K.ring()
+    
+    key = xkey # M' exponent basis
     H.points.add(point)
 
     # Following code of Lairez, we use a fixed random linear form on the flattened coordinates.  This gives a
@@ -317,12 +359,12 @@ def recon_add_rat(H,val,point,xkey):
     if key in H.rand:
         rand = H.rand[key]
     else:
-        rand = vector(Kev, [Kev.random_element() for _ in L])
+        rand = [Kev.random_element() for _ in L]
         H.rand[key] = rand
 
     # Compress the whole object to one scalar-valued sample used only as a
     # consistency test before the more expensive full coefficient reconstruction
-    test = rand.dot_product(vector(Kev, L))
+    test = sum((rand[i] * L[i] for i in range(len(L))), Kev.zero())
 
     # Add this test and our value to "buckets"
     if key in H.vals:
@@ -336,445 +378,364 @@ def recon_add_rat(H,val,point,xkey):
 
     all_tests = H.tests[key]
 
-    # A hint schedules attempts, not acceptance: stability is still checked below.
-    if H.first_tick is not None:
-        if len(all_tests) < H.first_tick:
-            return
-    else:
-        # Without a hint, try after 1, 3, 6, 10, ... samples.
-        H.nbticks -= 1
-        if H.nbticks > 0:
-            return
-        H.counter += 1
-        H.nbticks = H.counter
+    # Do not try reconstruction at every new point: back off geometrically to keep the overall cost low
+    H.nbticks -= 1
+    if H.nbticks > 0:
+        return
+    H.counter += 4
+    H.nbticks = H.counter
 
-    # Interpolation data live in GF(p), not in the larger fraction field.
-    # In particular, den(u) should be a field element, not a constant fraction.
-    points = [Kev(v[1]) for v in all_tests]
+    # Get the points associated with these vals / tests
+    points = Sequence(v[1] for v in all_tests)
 
     # Reconstruct the random linear form as a rational function of the parameter
-    recon = cauchy_interp_rational_fn(K, zip(points, [v[0] for v in all_tests]))
+    recon = cauchy_interp_rational_fn(K, zip([Kev(p) for p in points], [v[0] for v in all_tests]))
 
     # Accept the reconstruction only after obtaining the same candidate twice
     if key in H.recons and H.recons[key] == recon:
-        all_vals = H.vals[key]
-        cand = []
+        if H.num > -1:
+            all_vals = H.vals[key]
+            cand = Sequence([])
+            den = K(0)
 
-        # Reuse the denominator of the same random linear combination.
-        den = recon.denominator()
+            # First recover a common denominator from the same random linear
+            # combination.  This is much cheaper than reconstructing denominators
+            # for all coordinates separately.
+            den = cauchy_interp_rational_fn(K, zip(points, [sum(all_vals[i][0][j] * rand[j] for j in range(len(L))) for i in range(len(points))]), criterion="total_degree").denominator()
 
-        # Once the denominator is known, each numerator is just an ordinary interpolation problem.
-        if den.is_constant():
-            evden = [Kev(den[0])] * len(points)
+            # Once the denominator is known, each numerator is just an ordinary interpolation problem.
+            if den.is_constant():
+                evden = [den for p in points]
+            else:
+                evden = [den(p) for p in points]
+            
+            '''
+                TODO:
+                Potential improvement: Cached batch reconstruction of the numerators? Or use one of the SOTA methods?
+                And also cache our reconstruction of the denominator.
+            '''
+            for j in range(len(L)):
+                cand.append(Rt.lagrange_polynomial(list(zip(points, Sequence(evden[i] * all_vals[i][0][j] for i in range(len(points)))))))
+
+            # Now, cand is a sequence of same length as L, containing our reconstruction attempt
+            if max((p.degree() for p in cand), default=ZZ(-1)) > QQ(2) * len(points) / 3:
+                # Bad luck: the sampling is not good
+                # This happens so rarely that we just throw away everything
+                H.reset()
+                return 
+
+            # Otherwise, we have a good reconstruction candidate
+            # Rebuild our pair entries separately, then assign candidate
+            rho0_cand = Sequence(p / den for p in cand[:bkpt])
+            B_cand = Sequence(p / den for p in cand[bkpt:])
+
+            H.candidate = ( matrix(rho0_cand[0].parent(), *shape_rho0, rho0_cand), matrix(B_cand[0].parent(), *shape_B, B_cand) )
         else:
-            evden = [den(p) for p in points]
-        
-        # Interpolate all numerators at once with a single Vandermonde solve
-        k = len(points)
-        vandermonde = matrix(Kev, [[u**l for l in range(k)] for u in points])
-        samples = matrix(Kev, k, len(L), [x for vals, _ in all_vals for x in vals])
-        for i, d in enumerate(evden):
-            samples.rescale_row(i, d)
-        coefficients = vandermonde.solve_right(samples)
-        cand = [Rt(column.list()) for column in coefficients.columns()]
-
-        # Now, cand is a sequence of same length as L, containing our reconstruction attempt
-        if max((p.degree() for p in cand), default=ZZ(-1)) > QQ(2) * len(points) / 3:
-            # Bad luck: the sampling is not good
-            # This happens so rarely that we just throw away everything.
-            # Also drop the hint, so that we fall back to the triangular
-            # schedule instead of retrying at the same too-small count forever.
-            H.reset()
-            H.first_tick = None
-            return 
-
-        # Rebuild every matrix, including those with no entries.
-        entries = [K(p) / K(den) for p in cand]
-        pieces = []
-        offset = 0
-        for (nrows, ncols), size in zip(shapes, sizes):
-            pieces.append(matrix(K, nrows, ncols, entries[offset:offset + size]))
-            offset += size
-        H.candidate = tuple(pieces)
+            H.num += 1
 
     H.recons[key] = recon
     return
 
 
-def reconstruction_degree_hint(*matrices):
-    r"""Sample-count estimate; acceptance still requires reconstruction stability.
+##### Code for computing the dependency among the rho[i] #####
 
-    INPUT:
-
-    * ``matrices`` -- Reconstructed matrices over a rational-function field.
-
-    OUTPUT:
-
-    * A positive sample count; acceptance still requires stability.
-
-    EXAMPLES:
-
-    ::
-
-        sage: from sage_periods.reconstruction import reconstruction_degree_hint
-        sage: K = PolynomialRing(GF(7), 't').fraction_field()
-        sage: reconstruction_degree_hint(matrix(K, [[1]]))
-        3
-    """
-    entries = [c for M in matrices for c in M.list() if c]
-    degsum = max((c.numerator().degree() + c.denominator().degree()
-                  for c in entries), default=0)
-    den = lcm([c.denominator() for c in entries]) if entries else 1
-    maxnumdeg = max(((den*c).numerator().degree() for c in entries), default=0)
-    return max(degsum + 3, (3 * maxnumdeg) // 2 + 2)
-
-
-##### Incremental CRT lifting across primes (Stage 3) #####
-
-class CRTLifter:
+def compute_reductions_dependency(rho0,B):
     r"""
-    Incremental Chinese-remainder accumulator for Stage 3.
+    Generates and computes a linear dependency among the $\rho_i$ as described in Section 7 of Lairez 2016.
 
-    Residue vectors over `GF(p)` (one list of integers per prime) are folded in as they arrive:
-    each fold costs a single CRT step per entry, and each lift attempt is one rational
-    reconstruction pass over the accumulated integers. Vectors are keyed by a hashable
-    ``shape`` (e.g. a degree pattern), and only primes with identical shapes are combined.
-    A prime with a degenerate shape accumulates in a minority class: it never corrupts
-    the majority, and it is kept (not discarded), in case its class later becomes the majority.
-
-    This is an internal class for sage_periods, and is not meant to be used by the user.
-
-    EXAMPLES:
-
-    A wrong-shape prime folded first does not affect the majority lift.
-
-    ::
-
-            sage: from sage_periods.reconstruction import CRTLifter
-            sage: L = CRTLifter()
-            sage: L.fold(5, [1, 2], ("bad",))
-            sage: for p in [7, 11, 13]:
-            ....:     L.fold(p, [ZZ(1/2 % p), ZZ(-1/3 % p), 1], ("good",))
-            sage: L.lift_majority()
-            (('good',), [1/2, -1/3, 1], frozenset({7, 11, 13}))
-            sage: L.class_of(5), L.class_of(7), L.class_of(3)
-            (('bad',), ('good',), None)
-    """
-
-    def __init__(self):
-        r"""Create empty CRT accumulator.
-
-        TESTS:
-
-        ::
-
-            sage: from sage_periods.reconstruction import CRTLifter
-            sage: CRTLifter().majority_primes()
-            frozenset()
-        """
-        self.classes = {}   # shape -> {"modulus", "residues", "primes"}
-        self.shape_of = {}  # prime -> shape of the class it was folded into
-
-    def fold(self, p, residues, shape):
-        r"""
-        Fold residues ``residues`` (integers modulo ``p``) into class ``shape``.
-        Folding a prime twice has no effect.
-
-        INPUT:
-
-        * ``p`` -- Prime modulus.
-        * ``residues`` -- Integer residue vector modulo ``p``.
-        * ``shape`` -- Hashable class key for compatible vectors.
-
-        OUTPUT:
-
-        * ``None``; the accumulator is updated in place.
-
-        TESTS:
-
-        ::
-
-            sage: from sage_periods.reconstruction import CRTLifter
-            sage: L = CRTLifter(); L.fold(7, [1], ('one',))
-            sage: L.class_of(7)
-            ('one',)
-        """
-        p = ZZ(p)
-        if p in self.shape_of:
-            return
-        residues = list(residues)
-        c = self.classes.get(shape)
-        if c is not None and len(residues) != len(c["residues"]):
-            raise ValueError("Residue length does not match the existing CRT shape.")
-        if c is None:
-            self.classes[shape] = {
-                "modulus": p,
-                "residues": [ZZ(a) % p for a in residues],
-                "primes": {p},
-            }
-            self.shape_of[p] = shape
-            return
-        M = c["modulus"]
-        Minv = M.inverse_mod(p)
-        # x' = x + M * ((a - x) * M^{-1} mod p) is the unique lift with
-        # x' = x mod M and x' = a mod p, 0 <= x' < M p.
-        c["residues"] = [x + M * (((ZZ(a) - x) * Minv) % p)
-                         for x, a in zip(c["residues"], residues)]
-        c["modulus"] = M * p
-        c["primes"].add(p)
-        self.shape_of[p] = shape
-
-    def _majority(self):
-        r"""Return the shape and class with the most primes.
-
-        The first inserted class wins ties.
-
-        TESTS:
-
-        ::
-
-            sage: from sage_periods.reconstruction import CRTLifter
-            sage: L = CRTLifter(); L.fold(7, [1], ('one',))
-            sage: L._majority()[0]
-            ('one',)
-        """
-        return max(self.classes.items(), key=lambda kv: len(kv[1]["primes"]))
-
-    def lift_majority(self):
-        r"""
-        Rationally reconstruct the class with the most primes.
-
-        OUTPUT:
-
-        * ``(shape, values, primes)`` with ``values`` a list of rationals and ``primes``
-          the frozenset of primes in that class. Raises :class:`~sage_periods.errors.NeedMorePrimesError` if no prime
-          has been folded yet or if rational reconstruction fails for some entry.
-
-        TESTS:
-
-        ::
-
-            sage: from sage_periods.reconstruction import CRTLifter
-            sage: from sage_periods.errors import NeedMorePrimesError
-            sage: L = CRTLifter()
-            sage: try:
-            ....:     L.lift_majority()
-            ....: except NeedMorePrimesError:
-            ....:     print('more primes needed')
-            more primes needed
-        """
-        if not self.classes:
-            raise NeedMorePrimesError("No accumulated primes. Need more primes...")
-        shape, c = self._majority()
-        M = c["modulus"]
-        out = []
-        for x in c["residues"]:
-            try:
-                out.append(x.rational_reconstruction(M))
-            except (ValueError, ArithmeticError):
-                raise NeedMorePrimesError(
-                    "Rational reconstruction failed for some coefficient. Need more primes..."
-                )
-        return shape, out, frozenset(c["primes"])
-
-    def class_of(self, p):
-        r"""Return the shape of the class containing ``p``, or ``None``.
-
-        INPUT:
-
-        * ``p`` -- Prime to look up.
-
-        TESTS:
-
-        ::
-
-            sage: from sage_periods.reconstruction import CRTLifter
-            sage: CRTLifter().class_of(7) is None
-            True
-        """
-        return self.shape_of.get(ZZ(p))
-
-    def majority_primes(self):
-        r"""Return the primes in the majority class as a frozenset.
-
-        An empty accumulator gives an empty frozenset.
-
-        TESTS:
-
-        ::
-
-            sage: from sage_periods.reconstruction import CRTLifter
-            sage: L = CRTLifter(); L.fold(7, [1], ('one',))
-            sage: L.majority_primes()
-            frozenset({7})
-        """
-        if not self.classes:
-            return frozenset()
-        return frozenset(self._majority()[1]["primes"])
-
-
-##### Operator codec: residue vectors for CRTLifter #####
-
-def operator_residues(coeffs):
-    r"""
-    Canonical residue vector of a modular operator, given as the Stage 2 coefficient list in `GF(p)[t]`.
-
-    The list is scaled so that the leading polynomial is monic in `t`, then flattened densely by degree.
-    Returns ``(shape, ints)`` with ``shape = (length, degree tuple)``. Raises :class:`~sage_periods.errors.BadPrimeError`
-    if the list is empty or its leading polynomial is zero.
+    The matrix $\rho_0$ represents the reconstructed $\rho_0(t)$ with respect to a list of monomials $M$
+    in $GF(p)(t)[x_0...x_n,u,v]$, all of which have the form $p(x)u^{n+1}$ (i.e., represent top level forms). 
+    The matrix $B$ defines the map $m$ with respect to the basis ``M``.
 
     This is an internal function for sage_periods, and is not meant to be called by the user.
 
     INPUT:
 
-    * ``coeffs`` -- Dense modular operator coefficients in `GF(p)[t]`.
+    * ``rho0`` -- A Sage matrix over $GF(p)(t)$ representing the reconstructed class $\rho_0(t)$ in the basis $M$.
+    * ``B`` -- A square Sage matrix over $GF(p)(t)$ representing the connection action on that basis.
 
     OUTPUT:
 
-    * ``(shape, residues)`` with ``shape = (length, degree_tuple)`` and a
-      dense list of integer residues.
+    * ``Lp`` -- A Python list of polynomials in $GF(p)[t]$ giving a nontrivial linear dependency among the iterates
+      $\rho_0, \rho_1, \ldots$, with denominators cleared so that the result can be lifted across primes by CRT.
 
     EXAMPLES:
 
-    ::
+    A nontrivial example.
 
-            sage: from sage_periods.reconstruction import operator_residues
-            sage: R7 = PolynomialRing(GF(7), "t"); t7 = R7.gen()
-            sage: operator_residues([3*t7 + 1, 2*t7**2 + 4])
-            ((2, (1, 2)), [4, 5, 2, 0, 1])
+            sage: K = PolynomialRing(GF(7), "t").fraction_field()
+            sage: t = K.gen()
+            sage: rho0 = matrix(K, [[1]])
+            sage: B = matrix(K, [[1/(t + 1)]])
+            sage: # rho_1 = (t+1)^(-1) rho_0, so clearing denominators should give [1, t + 1]
+            sage: compute_reductions_dependency(rho0, B)
+            [1, t + 1]
+            
+    A trivial example.
+
+            sage: K = PolynomialRing(GF(7), "t").fraction_field()
+            sage: rho0 = matrix(K, [[1]])
+            sage: B = matrix(K, [[0]])
+            sage: # rho_1 = 0, so we should get [0,1] as output
+            sage: compute_reductions_dependency(rho0, B)
+            [0, 1]
+
     """
-    if not coeffs or coeffs[-1] == 0:
-        prime = coeffs[-1].parent().characteristic() if coeffs else None
-        raise BadPrimeError("Degenerate modular operator (empty or zero leading coefficient).", prime, "lifting")
-    lc = coeffs[-1].leading_coefficient()
-    scaled = [c / lc for c in coeffs]
-    shape = (len(scaled), tuple(c.degree() for c in scaled))
-    ints = []
-    for c in scaled:
-        ints.extend(ZZ(c[k]) for k in range(c.degree() + 1))
-    return shape, ints
+    K = B[0,0].parent() # K is F_p(t)
+    t = K.gen() # This is the generator for GF(p)(t)
 
-
-def operator_from_lift(t, shape, values):
-    r"""
-    Rebuild the `\mathbb{Q}[t]` coefficient list from :func:`~sage_periods.reconstruction.operator_residues` data
-    (``shape``, and the lifted rational ``values``).
-
-    INPUT:
-
-    * ``t`` -- Parameter variable name.
-    * ``shape`` -- Shape returned by :func:`~sage_periods.reconstruction.operator_residues`.
-    * ``values`` -- Lifted rational coefficients in residue order.
-
-    OUTPUT:
-
-    * A dense list of operator coefficients in `\mathbb Q[t]`.
-
-    EXAMPLES:
-
-    ::
-
-            sage: from sage_periods.reconstruction import operator_from_lift
-            sage: operator_from_lift("t", (3, (1, -1, 0)), [1/2, 1/3, 1])
-            [1/3*t + 1/2, 0, 1]
-    """
-    RQQ = PolynomialRing(QQ, str(t))
-    _, degs = shape
-    out = []
-    pos = 0
-    for d in degs:
-        if d < 0:
-            out.append(RQQ.zero())
+    m=0
+    # All our rho[i]'s should be represented by vectors with respect to M
+    # Since rho0 is a matrix, this is easy
+    rho = [vector(rho0.list())]
+    while True:
+        verbose("        m: "+str(m),level=1)
+        verbose("rho: ",level=1)
+        verbose(rho,level=1)
+        # Note that our degree is guaranteed to stay bounded (i.e. r need not increase)
+        # because the M we found in Stage 1 is canonical, as are rho0 and B.
+        rhomat = Matrix(rho).transpose()
+        
+        if rhomat.rank() == m + 1:
+            rho.append(vector([ fn.derivative(t)for fn in rho[m]]) + B*rho[m])
         else:
-            out.append(RQQ(values[pos:pos + d + 1]))
-            pos += d + 1
-    return out
+            # Need to solve the system over K to find coefficients for 
+            # which the linear comb of the lower rho_k = rho_m
+            try:
+                y = rhomat[:,:m].solve_right(rho[m])
+            except:
+                print("            OH NO! We couldn't find a dependency!")
+            
+            # At this point, we have our coefficient vector. We could return, but we should clear denominators first to make CRT possible.
 
+            # Extract denominators of y coefficients
+            denoms = [ai.denominator() for ai in y]
+            Rp = K.ring() # Rp = GF(p)[t] and each entry in denoms is already in Rp
+            # Take LCM of denoms
+            LCM = lcm(denoms) if denoms else Rp(1) # If our denoms list is empty then our LCM is 1
+            out = [LCM*y[i] for i in range(m)] + [LCM] # This could have entries in K or Rp
+            try:
+                out = [Rp(c) for c in out]
+            except Exception:
+                raise Exception("BAD_PRIME")
+            return out
+        m += 1
 
-def operator_residue_count(shape):
-    r"""Count residues described by an :func:`~sage_periods.reconstruction.operator_residues` shape.
+def lift_operator_across_primes(t, Lp_coeffs_dict, bad_primes):
+    r"""
+    Reconstruct operator coefficients in $\mathbb{Q}[t]$ from reductions in $GF(p)[t]$
+    using CRT and rational reconstruction.
 
-    INPUT:
-
-    * ``shape`` -- ``(length, degree_tuple)`` from :func:`~sage_periods.reconstruction.operator_residues`.
-
-    OUTPUT:
-
-    * The number of scalar residues.
-
-    TESTS:
-
-    ::
-
-        sage: from sage_periods.reconstruction import operator_residue_count
-        sage: operator_residue_count((3, (1, -1, 0)))
-        3
-    """
-    _, degs = shape
-    return sum(d + 1 for d in degs if d >= 0)
-
-
-def ratfun_residues(entries):
-    r"""Encode rational functions over `GF(p)(t)` for CRT lifting.
+    This is an internal function for sage_periods, and is not meant to be called by the user.
 
     INPUT:
 
-    * ``entries`` -- Iterable of rational functions over one `GF(p)(t)`.
+    * ``t`` -- The generator that we should also rebuild our operators in
+      (``t`` should match across the entries of ``Lp_coeffs_dict``).
+    * ``Lp_coeffs_dict`` -- A Python dictionary whose keys are primes and whose values are the Stage 2 outputs,
+      consisting of lists of polynomials constituting an annihilating operator modulo primes $p$.
+    * ``bad_primes`` -- A Python list of primes that we should avoid considering in
+      our reconstructions. We both read from and write to this list in this function.
 
     OUTPUT:
 
-    * ``(shape, residues)`` with numerator and denominator degrees per entry,
-      and their dense integer coefficient lists.
+    * ``L`` -- A Python list of coefficients in $\mathbb{Q}[t]$ obtained by lifting the modular operators.
 
-    TESTS:
+    EXAMPLES:
 
-    ::
+    A non-trivial example.
 
-        sage: from sage_periods.reconstruction import ratfun_residues
-        sage: K = PolynomialRing(GF(7), 't').fraction_field(); t = K.gen()
-        sage: ratfun_residues([t + 1])
-        (((1, 0),), [1, 1, 1])
+            sage: RQQ = PolynomialRing(QQ, "t")
+            sage: t = RQQ.gen()
+            sage: R5 = PolynomialRing(GF(5), "t")
+            sage: t5 = R5.gen()
+            sage: R7 = PolynomialRing(GF(7), "t")
+            sage: t7 = R7.gen()
+            sage: R11 = PolynomialRing(GF(11), "t")
+            sage: t11 = R11.gen()
+            sage: Lp_coeffs_dict = {
+            sage:     5: [3*t5 + 2, t5**2 + 1],
+            sage:     7: [4*t7 + 5, t7**2 + 1],
+            sage:     11: [6*t11 + 4, t11**2 + 1],
+            sage: }
+            sage: bad_primes = []
+            sage: lift_operator_across_primes(t, Lp_coeffs_dict, bad_primes)
+            [1/2*t + 1/3, t^2 + 1]
+            sage: bad_primes
+            []
+            
+    A trivial example.
+
+            sage: RQQ = PolynomialRing(QQ, "t")
+            sage: t = RQQ.gen()
+            sage: R5 = PolynomialRing(GF(5), "t")
+            sage: R7 = PolynomialRing(GF(7), "t")
+            sage: Lp_coeffs_dict = {
+            sage:     5: [R5(1)],
+            sage:     7: [R7(1)],
+            sage: }
+            sage: bad_primes = []
+            sage: lift_operator_across_primes(t, Lp_coeffs_dict, bad_primes)
+            [1]
+            sage: bad_primes
+            []
+            
+    An example with a bad prime.
+
+            sage: RQQ = PolynomialRing(QQ, "t")
+            sage: t = RQQ.gen()
+            sage: R5 = PolynomialRing(GF(5), "t")
+            sage: t5 = R5.gen()
+            sage: R7 = PolynomialRing(GF(7), "t")
+            sage: t7 = R7.gen()
+            sage: R11 = PolynomialRing(GF(11), "t")
+            sage: t11 = R11.gen()
+            sage: R13 = PolynomialRing(GF(13), "t")
+            sage: t13 = R13.gen()
+            sage: Lp_coeffs_dict = {
+            sage:     5: [3*t5 + 2, t5**2 + 1],
+            sage:     7: [4*t7 + 5, t7**2 + 1],
+            sage:     11: [6*t11 + 4, t11**2 + 1],
+            sage:     13: [7*t13 + 9, t13 + 1],
+            sage: }
+            sage: bad_primes = []
+            sage: lift_operator_across_primes(t, Lp_coeffs_dict, bad_primes)
+            [1/2*t + 1/3, t^2 + 1]
+            sage: bad_primes
+            [13]
     """
-    shape, residues = [], []
-    for x in entries:
-        num, den = x.numerator(), x.denominator()
-        lc = den.leading_coefficient()
-        num, den = num / lc, den / lc
-        dn, dd = num.degree(), den.degree()
-        shape.append((dn, dd))
-        residues.extend(ZZ(num[k]) for k in range(dn + 1))
-        residues.extend(ZZ(den[k]) for k in range(dd + 1))
-    return tuple(shape), residues
 
+    # Avoid duplicate bad primes
+    def _append_bad(p):
+        if p not in bad_primes:
+            bad_primes.append(p)
 
-def ratfuns_from_lift(t, shape, values):
-    r"""Decode rational functions lifted from :func:`~sage_periods.reconstruction.ratfun_residues` data.
+    # Scale coefficients so that leading coefficient (in t) of final entry is 1 in GF(p)
+    def _normalize(coeffs):
+        if not coeffs:
+            return None
+        lead_poly = coeffs[-1]
+        if lead_poly == 0:
+            return None
+        lc = lead_poly.lc()
+        if lc == 0:
+            return None
+        scale = lc**(-1)
+        return [scale * c for c in coeffs]
 
-    INPUT:
+    # Handle trivial case
+    if not Lp_coeffs_dict:
+        verbose("        Lp_coeffs_dict is empty. Need more primes...",level=1)
+        raise Exception("Lp_coeffs_dict is empty. Need more primes...")
 
-    * ``t`` -- Parameter variable name.
-    * ``shape`` -- Degree pairs from :func:`~sage_periods.reconstruction.ratfun_residues`.
-    * ``values`` -- Lifted rational coefficients in residue order.
+    #### Pre-CRT pruning: normalization + consistency checks ####
+    # We use heuristics to make sure that our operators are all the same "shape," i.e. non-degenerate.
+    changed = True
+    while changed and Lp_coeffs_dict:
+        changed = False
+        to_drop = set()
 
-    OUTPUT:
+        # Normalize each L_p
+        for p in list(Lp_coeffs_dict.keys()):
+            try:
+                scaled = _normalize(Lp_coeffs_dict[p])
+            except Exception:
+                to_drop.add(p)
+                verbose(f"Dropped prime {p} because of failed normalization. This means that either our coeff list was empty or had zero leading term.",level=1)
+            else:
+                Lp_coeffs_dict[p] = scaled
 
-    * A list of rational functions over `\mathbb Q(t)`.
+        if to_drop:
+            changed = True
+            for p in to_drop:
+                Lp_coeffs_dict.pop(p, None)
+                _append_bad(p)
+            continue
 
-    TESTS:
+        # Enforce common length in coefficient list
+        lengths = {p: len(Lp_coeffs_dict[p]) for p in Lp_coeffs_dict}
+        mode_len = Counter(lengths.values()).most_common(1)[0][0]
+        for p, L in lengths.items():
+            if L != mode_len:
+                to_drop.add(p)
+                verbose(f"Dropped prime {p} because the coefficient list was not of the correct length.",level=1)
 
-    ::
+        if to_drop:
+            changed = True
+            for p in to_drop:
+                Lp_coeffs_dict.pop(p, None)
+                _append_bad(p)
+            continue
 
-        sage: from sage_periods.reconstruction import ratfuns_from_lift
-        sage: ratfuns_from_lift('t', ((1, 0),), [1, 1, 1])
-        [t + 1]
-    """
-    R = PolynomialRing(QQ, str(t))
-    K = R.fraction_field()
-    out, offset = [], 0
-    for dn, dd in shape:
-        num = R(values[offset:offset + dn + 1]) if dn >= 0 else R.zero()
-        offset += max(dn + 1, 0)
-        den = R(values[offset:offset + dd + 1])
-        offset += dd + 1
-        out.append(K(num) / K(den))
-    return out
+        # Enforce common degrees per coefficient polynomial
+        primes = sorted(Lp_coeffs_dict.keys())
+        mplus1 = mode_len
+        for i in range(mplus1):
+            degs = {p: Lp_coeffs_dict[p][i].degree() for p in primes}
+            expected_deg = Counter(degs.values()).most_common(1)[0][0]
+            for p, d in degs.items():
+                if d != expected_deg:
+                    to_drop.add(p)
+                    verbose(f"Dropped prime {p} because one of its coefficients has degree degeneration, so a lift won't work.",level=1)
+        if to_drop:
+            changed = True
+            for p in to_drop:
+                Lp_coeffs_dict.pop(p, None)
+                _append_bad(p)
+
+    if not Lp_coeffs_dict:
+        verbose("        No good primes left after pruning. Need more primes...",level=1)
+        raise Exception("No good primes left after pruning. Need more primes...")
+
+    verbose("        Pruned bad primes. Performing CRT + reconstruction...",level=1)
+    verbose("        FINAL Lp_coeffs_dict after pruning, canonical entries: ",level=1)
+    verbose(Lp_coeffs_dict,level=1)
+    primes = sorted(Lp_coeffs_dict.keys())
+    mplus1 = len(next(iter(Lp_coeffs_dict.values()))) # These are all common length now
+    M = ZZ(prod(primes))
+
+    # Build QQ[t]
+    RQQ = PolynomialRing(QQ, str(t))
+    t = RQQ.gen()
+
+    #### CRT + rational reconstruction ####
+    '''
+        TODO: 
+        - Use Sage's CRT_vectors() call, which takes in a list of integer vectors
+          and does vector-wise CRT on that. Faster than doing it per-entry.
+        - Use the MultiModularBasis class, which does incremental CRT
+          but only over the integers and only a single entry at a time.
+          Faster than "naive" CRT adding points one at a time.
+    '''
+    lifted = []
+    for i in range(mplus1): 
+    # This layer represents the coefficients a_i in our final operator
+        deg_i = Lp_coeffs_dict[primes[0]][i].degree() # This is common across mods
+        if deg_i < 0:
+            lifted.append(RQQ.zero())
+            continue
+
+        coeffs_i = []
+        for k in range(deg_i + 1): 
+            # This layer represents the terms in a_i
+            residues = []
+            for p in primes: # Reconstruct that term across primes
+                ai_p = Lp_coeffs_dict[p][i]
+                ck = ai_p[k]
+                residues.append(ZZ(ck))
+            x = ZZ(CRT_list(residues, primes))  # 0 <= x < M
+
+            # Use rational reconstructiont to find a/b congruent to x (mod M)
+            try:
+                q = rational_reconstruction(x, M)  # May raise ValueError
+                coeffs_i.append(QQ(q))
+            except (ValueError, ArithmeticError):
+                verbose("        Rational reconstruction failed for some coefficient. Need more primes...",level=1)
+                raise Exception(
+                    "Rational reconstruction failed for some coefficient. Need more primes..."
+                )
+
+        lifted.append(RQQ(coeffs_i))
+    verbose("        Successfully lifted! :) Returning operator.",level=1)
+        
+    return lifted

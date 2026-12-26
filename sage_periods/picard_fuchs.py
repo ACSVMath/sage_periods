@@ -3,103 +3,61 @@ Main functions to compute annihilating D-finite operators for diagonals and peri
 """
 
 # Sage package imports
-from sage.all import *
 from sage.rings.finite_rings.finite_field_constructor import GF
+from sage.rings.ideal import Ideal
 from sage.rings.integer import Integer
-from sage.rings.polynomial.ore_polynomial_ring import OrePolynomialRing
 from sage.rings.polynomial.polynomial_ring_constructor import PolynomialRing
 from sage.rings.rational_field import QQ
 from sage.symbolic.ring import SR
-from sage.matrix.constructor import matrix
+from sage.rings.polynomial.ore_polynomial_ring import OrePolynomialRing
+from sage.misc.reset import reset
+from sage.rings.integer_ring import ZZ
+from sage.misc.misc_c import prod
 from sage.arith.misc import random_prime
+from sage.calculus.var import var
+from sage.sets.set import Set
 
 # Imports from our modules
-# from .reconstruction import ReconstructionData, compute_reductions_dependency, recon_add_rat
-# from .rham_koszul import RhamKoszulData, gauss_manin_helper
-from .diagonal import minimize_diagonal_annihilator, diagonal_to_period, normalize_diagonal_arguments, first_coordinate_section
-from .preparation import compute_homogenization, compute_prepared_fraction, minimize_denominator_degree, normalize_period_arguments, probe_reduction_order, _has_rational_coefficients
-from .pipeline import compute_gauss_manin_connection, compute_reductions_dependency, _prepare_coefficient_data
-from .reconstruction import (CRTLifter, operator_residues, operator_from_lift,
-                             operator_residue_count, ratfun_residues,
-                             ratfuns_from_lift, reconstruction_degree_hint)
-from .errors import BadPrimeError, NeedMorePrimesError, ReductionOrderTooSmallError
-from .profiling import ProfileData
-from .certificates import PeriodCertificate, verify_certificate
+from .helpers import first_coordinate_section
+from .reconstruction import ReconstructionData, compute_reductions_dependency, lift_operator_across_primes, recon_add_rat
+from .rham_koszul import RhamKoszulData, gauss_manin_helper
 
 # Check if ore_algebra is available, and import it if so
 from . import _is_ore_algebra_installed
 if _is_ore_algebra_installed:
     from ore_algebra import OreAlgebra
+else:
+    print("Warning: 'ore_algebra' is not installed. Operators will be output as dense univariate OrePolynomials in Q[t][Dt]. Some features may be disabled.")
 
 from sage.misc.verbose import verbose, set_verbose
 
 
-def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, reduction_order = None, minimize = False, certify = False, minimize_denom_deg = None, one_sided = False):
+def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None):
     r"""
-    Given a symbolic rational function `R(x_1,...,x_d)`, compute a D-finite equation annihilating the `r`-diagonal of `R`.
-
-    By default, the `r`-diagonal is the two-sided series `S(t) = \sum_{n \in \ZZ} f_{nr} t^n`,
-    where `f_i` are the coefficients of a convergent Laurent expansion of `R` on a torus.
-    The operator works for every such expansion.
-    When `R` is analytic at the origin and the Taylor expansion is used, `f_{nr} = 0` for `n < 0`, so `S(t)` is
-    the usual power-series diagonal `\sum_{n \geq 0} f_{nr} t^n`. Set ``one_sided=True`` to
-    annihilate only this nonnegative part for general Laurent expansions. This uses the
-    Cauchy integrand `R(x)/(x_1 \cdots x_d (1 - t/x^r))` and may cost more than the default
-    transformation, because it integrates over 1 extra variable.
+    Given a symbolic rational function $R(x_1,...,x_d)$, compute a D-finite equation annihilating the $r$-diagonal of $R$.
 
     INPUT:
 
-    * ``R`` -- A rational function with rational number coefficients, either an element of ``SymbolicRing`` or the Fraction Field of a Multivariate Polynomial Ring.
+    * ``R`` -- A rational function, either an element of ``SymbolicRing`` or the Fraction Field of a Multivariate Polynomial Ring.
     * ``r`` -- (Optional) A vector of integers specifying the direction of the diagonal, taken as the all ones vector if not specified.
     * ``vari`` -- (Optional) A vector of all variables appearing in ``R``, used to fix the order of the variables for computation. Taken as ``R.variables()`` if not specified.
     * ``Dt`` -- (Optional) The name for the differential symbol in the output, taken as ``Dt`` by default.
     * ``t`` -- (Optional) The name for the variable in the output, taken as ``t`` by default.
-    * ``reduction_order`` -- (Optional) The smallest order to start computing the modular Lairez reduction at. When ``None`` is passed in, a small order is selected
-      which is likely to give the best combination of small operator size and small runtime.
-    * ``minimize`` -- (Optional) If ``True``, attempt to return a lower-order
-      operator using ``OreAlgebra``'s recurrence guessing capabilities.
-      Any replacement is verified to annihilate the diagonal and
-      right-divide the operator returned with ``minimize=False``; otherwise
-      the original operator is returned. Without ``ore_algebra``, minimization
-      is skipped with a warning.
-    * ``certify`` -- If ``True``, return an operator and its verified partial certificate.
-      With ``minimize=True``, the partial certificate proves the original operator;
-      the minimization routine verifies the returned right divisor separately.
-    * ``minimize_denom_deg`` -- (Optional) Torus change-of-variables preprocessing
-      lowering the denominator degree (see :func:`~sage_periods.picard_fuchs.compute_period_annihilator`); can
-      greatly speed up computation. ``None`` (default) and ``True`` both apply it
-      over all torus variables, ``False`` disables it.
-    * ``one_sided`` -- (Optional) If ``True``, annihilate
-      `\sum_{n \geq 0} f_{nr}t^n` on each torus where ``R`` has a convergent
-      Laurent expansion. The current ``minimize`` routine does not support
-      this mode.
 
     OUTPUT:
 
-    * ``L`` -- An element of the differential ``OreAlgebra`` in ``t`` and ``Dt``
-      that annihilates the specified `r`-diagonal of ``R``; without ``ore_algebra``, an
-      element of Sage's ``OrePolynomialRing`` over ``QQ[t]``. With
-      ``minimize=True``, this may be a verified right divisor of the original
-      operator.
-    * If ``certify=True``, return ``(L, cert)`` instead. The verified
-      :class:`~sage_periods.certificates.PeriodCertificate` ``cert`` proves the original operator; when
-      ``minimize=True``, the returned right divisor is verified during minimization.
-
+    * ``L`` -- An element of the differential ``OreAlgebra`` in ``t`` and ``Dt`` that annihilates the $r$-diagonal of ``R`` or, if ``ore_algebra`` is not available, an element of the ``OrePolynomialRing`` over ``QQ[t]`` with derivation symbol ``Dt``
+    
     EXAMPLES:
 
     Computing the main diagonal annihilator on a typical example.
 
-    ::
-
-        sage: from sage_periods import compute_diagonal_annihilator, verify_certificate
-        sage: t, x, y = var('t x y')
+        sage: var('t x y')
         sage: F = 1/(1-x-y-x*y**3)
         sage: compute_diagonal_annihilator(F)
         (t^6 + 2/3*t^5 + 5/9*t^4 + 4/9*t^3 - 1/9*t^2 - 2/81*t + 1/243)*Dt^2 + (4*t^5 + 10/3*t^4 + 8/9*t^2 - 4/27*t + 2/81)*Dt + 2*t^4 + 2*t^3 - 2/3*t^2 - 2/27*t - 8/81
 
     You can pass nonstandard directions with positive integer entries,
-
-    ::
 
         sage: r = [2,3]
         sage: compute_diagonal_annihilator(F,r=r,vari=[x,y])
@@ -107,326 +65,176 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
 
     and also different names for ``t`` and ``Dt``.
 
-    ::
-
         sage: var('z')
         sage: compute_diagonal_annihilator(F,r=r,vari=[x,y],t=z, Dt='Dz')
         (243*z^8 - 810*z^7 + 837*z^6 - 2412*z^5 - 1779*z^4 - 202*z^3 + 27*z^2)*Dz^3 + (2187*z^7 - 4617*z^6 + 972*z^5 - 594*z^4 - 5661*z^3 - 1557*z^2 + 54*z)*Dz^2 + (4374*z^6 - 3888*z^5 - 4374*z^4 + 3168*z^3 + 2010*z^2 - 1296*z + 6)*Dz + 1458*z^5 + 486*z^4 - 1296*z^3 - 1368*z^2 + 750*z - 30
 
-    Certification returns the operator and a certificate. A reduction order
-    can be selected explicitly, and denominator preprocessing can be disabled 
-    -- it's enabled by default. All three of these flags are independent of
-    one another.
+    If the ``ore_algebra`` package is not installed, a warning will be displayed
+    and results will be returned as an ``OrePolynomial`` in ``t`` and ``Dt``
 
-    ::
-
-        sage: a, b, c = var('a b c')
-        sage: G = 1/(1-a-b-c)
-        sage: L, cert = compute_diagonal_annihilator(G, reduction_order=2,
-        ....:     minimize_denom_deg=False, certify=True)
-        sage: verify_certificate(cert)
-        True
-
-    With ``ore_algebra``, minimization may return the original operator if it
-    finds no improvement.
-
-    ::
-
-        sage: M = compute_diagonal_annihilator(G, reduction_order=2,  # optional - ore_algebra
-        ....:     minimize_denom_deg=False, minimize=True)
-        sage: M.order() <= L.order()  # optional - ore_algebra
-        True
-
-    On the annulus `1/2 < |xy| < 1`, the one-sided diagonal below is
-    `1/(1-s)`, while its two-sided diagonal also contains `1/(1-2s)`.
-
-    ::
-
-        sage: x, y, s = var('x y s')
-        sage: H = 1/(1-x*y) + 1/(1-2*x*y)
-        sage: L, cert = compute_diagonal_annihilator(H, vari=[x, y], t=s,
-        ....:     one_sided=True, certify=True, reduction_order=1)
-        sage: verify_certificate(cert)
-        True
-        sage: P = PolynomialRing(QQ, 's'); K = P.fraction_field(); q = K.gen()
-        sage: Y = 1/(1-q)
-        sage: sum(K(P(c.list())) * Y.derivative(q, i) for i, c in enumerate(L.list()))
-        0
-
-    Without ``ore_algebra``, the operator is a Sage ``OrePolynomial``. The
-    import warning appears once when starting a session without that package:
-
-    ::
-
-        sage: from sage_periods import compute_diagonal_annihilator
-        Warning: 'ore_algebra' is not installed. Operators will be output as dense univariate OrePolynomials in Q[t][Dt]. Some features may be disabled.
-        sage: var('t x y')
-        sage: F = 1/(1-x-y-x*y**3)
-        sage: L = compute_diagonal_annihilator(F)
-        sage: L
+            sage: from sage_periods import compute_diagonal_annihilator
+            sage: var('t x y')
+            sage: F = 1/(1-x-y-x*y**3)
+            sage: L = compute_diagonal_annihilator(F)
+            sage: L
+            Warning: 'ore_algebra' is not installed. Operators will be output as dense univariate OrePolynomials in Q[t][Dt]. Some features may be disabled.
         (t^6 + 2/3*t^5 + 5/9*t^4 + 4/9*t^3 - 1/9*t^2 - 2/81*t + 1/243)*Dt^2 + (4*t^5 + 10/3*t^4 + 8/9*t^2 - 4/27*t + 2/81)*Dt + 2*t^4 + 2*t^3 - 2/3*t^2 - 2/27*t - 8/81
-        sage: L.parent()
-        Ore Polynomial Ring in Dt over Univariate Polynomial Ring in t over Rational Field twisted by d/dt
-        sage: M = compute_diagonal_annihilator(F, minimize=True)
-        Warning: 'ore_algebra' is not installed; skipping diagonal minimization.
-        sage: M.parent()
-        Ore Polynomial Ring in Dt over Univariate Polynomial Ring in t over Rational Field twisted by d/dt
+            sage: L.parent()
+            Ore Polynomial Ring in Dt over Univariate Polynomial Ring in t over Rational Field twisted by d/dt
 
-    .. WARNING::
+    !!! warning
+    
+        In particular, ``OrePolynomial`` has no reliable built-in for "evaluating" on elements of the base ring. For instance, calling ``L(t^2 + 2*t - 3)`` will not apply ``L`` to the polynomial ``t^2 + 2*t - 3``, even if both objects are in the right rings. It will instead return an error.
+        This is one of several limitations of the ``OrePolynomialRing`` class, hence why we recommend ``OreAlgebra``.
 
-        Sage's ``OrePolynomial`` does not reliably apply a differential
-        operator when called on a polynomial, such as ``L(t^2 + 2*t - 3)``,
-        among other limitations.
-        
-        Our package's method for minimization also requires ``OreAlgebra``, hence why we strongly recommend it.
     """
-
-    if one_sided and minimize:
-        raise ValueError("minimize=True is not supported for one-sided Laurent diagonals.")
-
-    # Validate inputs and normalize R, r, vari, t, and Dt. The direction and
-    # variable order are chosen to simplify the diagonal transformation.
-    R_normalized, r, vari_normalized, Dt, t = normalize_diagonal_arguments(R,r,vari,Dt,t)
-
-    # The diagonal is (2 pi i)^(1-d) times the integral of the diagonal integrand G over a
-    # torus |x_i| = eps_i (any convergent Laurent expansion is extracted over such a torus; the integral
-    # picks up f_{nr} for all n in ZZ, i.e. the two-sided diagonal, which is the Taylor diagonal when R is analytic at 0),
-    # so the torus contract of Lemma 9.1(i) suffices: walk over all torus variables by default.
-    if minimize_denom_deg is None:
-        minimize_denom_deg = True
     
-    # Corner case: If R is constant then it is its own diagonal. 
-    if R_normalized.is_constant():
-        u = SR.temp_var()
-        period_input = R_normalized/u if R_normalized else u
-        L = compute_period_annihilator(
-            period_input, t, Dt, reduction_order=reduction_order, certify=certify,
-            minimize_denom_deg=minimize_denom_deg)
-        SR.cleanup_var(u)
-        return L
+    # Basics checks and argument processing
+    assert Dt != 'D', "Please pick a different operator symbol; D is reserved."
+    assert Dt == None or isinstance(Dt,str), "Derivative symbol Dt must be None or a string."
+    assert not(Dt != None and t == None), "If you pass Dt, then you must pass t as well."
+    if t != None and Dt == None:
+        Dt = f"D{t}"
 
-    if one_sided:
-        # Use the expansion from Section 3.2.2 of Melczer's "Introduction to Analytic Combinatorics"
-        _vtmp = None
-        if t in vari_normalized:
-            _vtmp = SR.temp_var()
-            R_normalized = R_normalized.subs({t: _vtmp})
-            vari_normalized = [_vtmp if v == t else v for v in vari_normalized]
-        xr = prod(v**ri for v, ri in zip(vari_normalized, r))
-        G = R_normalized * prod(v**(ri-1) for v, ri in zip(vari_normalized, r)) / (xr-t)
-        try:
-            return compute_period_annihilator(
-                G, t, Dt, reduction_order=reduction_order, certify=certify,
-                minimize_denom_deg=minimize_denom_deg)
-        finally:
-            if _vtmp is not None:
-                SR.cleanup_var(_vtmp)
-        
-    # Edge case: If R is univariate, then we can compute a first order operator for it.
-    if len(vari_normalized) == 1:
+    # Build "R.variables()" surrogate if we're not in SR
+    if R.parent() != SR:
+        Rvariables_poly = sum(set(R.numerator().variables()).union(R.denominator().variables())).monomials()
 
-        if certify: # In this case, in order to get certificate it's best to just pass to standard algorithm
-            # if t is the variable in F, we must replace vari[0] with a fresh variable.
-            _vtmp = None
-            if vari_normalized[0] == t:
-                _vtmp = SR.temp_var()
-                G = _vtmp**(r[0]-1)*R.subs({vari_normalized[0]:_vtmp}) / (_vtmp**r[0]-t)
+    # Default behavior if the user does not pass t nor Dt
+    if t == None and Dt == None:
+        t = var('t')
+        Dt = 'Dt'
+
+    # Default behavior if the user does not pass r
+    if r != None:
+        d = len(r)
+        if vari == None:
+            if R.parent() == SR:
+                print(f"WARNING: You specified a direction vector but not a list of variables. The ordering {R.variables()} will be used")
             else:
-                G = vari_normalized[0]**(r[0]-1)*R / (vari_normalized[0]**r[0]-t)
-
-            L, cert = compute_period_annihilator(
-                G, t, Dt, reduction_order=reduction_order, certify=True,
-                minimize_denom_deg=minimize_denom_deg)
-            
-            if _vtmp is not None:
-                SR.cleanup_var(_vtmp)
-
-        else: #Othewrwise, if no certificate is needed, can compute first-order operator directly using log derivative formula.
-
-            actual_diag = (R_normalized.subs({vari_normalized[0]:t}) if r[0] == 1 else
-                           first_coordinate_section(R_normalized, z1=vari_normalized[0], m=r[0], u=t, vari=vari_normalized))
-            # Build OreAlgebra object for operator, if installed
-            # First, recast A as the poly ring in t over F[x_0,...,x_n]
-            _A_iso = PolynomialRing(QQ,t)
-            _t_iso = _A_iso.gen()
-
-            # Now build the correct structure with t as the variable and Dt acting on it
-            # TODO: if ore_algebra installed, can use DFiniteFunctionRing and .ann() to do this instead.
-            if _is_ore_algebra_installed:
-                Alg = OreAlgebra(_A_iso, (Dt, lambda p: p,
-                                            lambda p: p.derivative(_t_iso))) # This allows us more customization in the naming of our operator variable.
-                Dt = Alg.gen()
-            else:
-                Alg = PolynomialRing(_A_iso, Dt,order='degrevlex')
-                Alg = OrePolynomialRing(_A_iso, _A_iso.derivation(), Dt)
-                Dt = Alg.gen()
-
-            if actual_diag == 0:
-                L = Alg.one()
-            else:
-                _FF_iso = _A_iso.fraction_field()
-                G_over_H = _FF_iso(actual_diag.derivative())/_FF_iso(actual_diag) # Do exact arithmetic over QQ(t) instead of symbolics to avoid >1s loading time on first call due to lazy loading of sage's maxima interface.
-                G = G_over_H.numerator()
-                H = G_over_H.denominator()
-                L = Alg(H)*Dt - Alg(G)
-
-        # Minimization
-        if minimize:
-            Rvars = vari_normalized
-            Ring_min = PolynomialRing(QQ,Rvars).fraction_field()
-            P = Ring_min(R_normalized).numerator()
-            Q = Ring_min(R_normalized).denominator()
-            minimized = minimize_diagonal_annihilator(L,P,Q,r,L.parent().base_ring().gen(),ncpus=1)
-            return (minimized, cert) if certify else minimized
+                print(f"WARNING: You specified a direction vector but not a list of variables. The ordering {Rvariables_poly} will be used")
         else:
-            return (L, cert) if certify else L
-
-
-
-    # Compute diagonal transformation.
-    G = diagonal_to_period(R_normalized,r,vari_normalized,t)
-
-    # Compute period operator and/or certificates
-    L = compute_period_annihilator(
-        G, t, Dt, reduction_order=reduction_order, certify=certify,
-        minimize_denom_deg=minimize_denom_deg)
-    if certify:
-        L, cert = L
-
-    # Minimize the diagonal operator using recurrence guessing,
-    # plus rigourous verification of the minimization.
-    if minimize:
-        Rvars = vari_normalized
-        Ring_min = PolynomialRing(QQ,Rvars).fraction_field()
-        P = Ring_min(R_normalized).numerator()
-        Q = Ring_min(R_normalized).denominator()
-        minimized = minimize_diagonal_annihilator(L,P,Q,r,L.parent().base_ring().gen(),ncpus=1)
-        return (minimized, cert) if certify else minimized
+            assert len(r) == len(vari), "Direction vector r must have same length as the number of variables."
+        assert all(isinstance(x,int) or isinstance(x,Integer) for x in r), "Direction vector r must be a list of integers."
+        assert (0 not in r) and (Integer(0) not in r), "Cannot have zero entry in r; anyhow, this is isomorphic to the case in d-1 variables."
+        assert all( ri > 0 or ri > Integer(0) for ri in r), "Cannot have a negative integer coordinate in r."
     else:
-        return (L, cert) if certify else L
+        if R.parent() == SR: 
+            d = len(R.variables())
+        else:
+            d = len(Rvariables_poly)
+        r = [1]*d
+
+    if vari != None:
+        assert all(x.parent() == SR for x in vari) or all(x in R.parent().gens() for x in vari), "Variable list must contain all symbolic variables or generators of R's parent."
+        assert (set(vari) == set(R.variables())  or set(vari) == set(Rvariables_poly)) and len(vari) == d, "vari must contain exactly the variables appearing in R (except t)."
+    else:
+        if R.parent() == SR:
+            vari = R.variables()
+        else:
+            vari = Rvariables_poly
+
+    # Corner case: If R is constant then either:
+    # - We didn't pass in r, in which case we want the main diagonal.
+    # - R is its own diagonal, if we passed in r = (1...1)
+    # - R's diagonal is zero, if we passed in different r.
+
+    # If our R was passed in as a multivariate polynomial fraction field element, just cast it back to symbolic ring.
+    # Note: This introduces symbolic variables. Clear them before returning.
+    if R.parent() != SR:
+        sym_vari = [var(sym) for sym in [ str(x) for x in R.parent().gens()]]
+        R = SR(R)
+    
+    if R.numerator().is_constant() and R.denominator().is_constant():
+        if r == None or all(r[i] == 1 or r[i] == Integer(1) for i in range(d)):
+            return compute_period_annihilator(R, t, Dt)
+        else:
+            return compute_period_annihilator(SR(0), t, Dt)
+
+    if r[0] > 1:
+        # Build root of unity filter / first-coordinate section of F over cyclotomic field over $\zeta$,
+        # where $\zeta$ is a primitive r1-th root of unity.
+        m = r[0]
+        Rsec = first_coordinate_section(R, vari[0], m, u=vari[0], vari=vari)
+        chvar = [vari[0] / prod(vari[i]**(m * r[i]) for i in range(1, d))] \
+                + [vari[i]**m for i in range(1, d)]
+        G = Rsec.subs({vari[i]: chvar[i] for i in range(d)}) / prod(vari[1:])
+    else:
+        # r[0] = 1 means we can use the usual change of variables formula for G, and sub into F directly.
+        chvar = [vari[0]/prod(vari[i]**(r[i]) for i in range(1,d))] + [vari[i] for i in range(1,d)]
+        G = R.subs({vari[i]: chvar[i] for i in range(d)})/prod(vari[1:]) 
+            
+    # Change the first variable of G to t. If t is provided and is in F, but is not the first variable, then we swap t and vari[0].
+    if t in vari and t != vari[0]:
+        G = G.subs({ vari[0] : t, t:vari[0]})
+    else:
+        G = G.subs({ vari[0] : t})
+
+    # Obtain an annihilating operator for the r-diagonal of R as a period annihilator of G
+    if R.parent() != SR:
+        for x in sym_vari:
+            reset(str(x))
+    return compute_period_annihilator(G, t, Dt)
 
     
-def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False, minimize_denom_deg = None):
+def compute_period_annihilator(R, t, Dt):
     r"""
-    Given a symbolic rational function `R(t,x_1,...,x_n)`, compute a D-finite equation
-    annihilating the period integrals (i.e., residues) of `R` with respect to `x_1,...,x_n`.
+    Given a symbolic rational function $R(t,x_1,...,x_n)$, compute a D-finite equation 
+    annihilating the period integrals (i.e., residues) of $R$ with respect to $x_1,...,x_n$.
 
     INPUT:
 
-    * ``R`` -- A rational function in `\mathbb{Q}(t)(x_1,...,x_n)`, either an element of ``SymbolicRing`` or the Fraction Field over a Multivariate Polynomial Ring in variables including `t`.
-    * ``t`` -- A variable (either symbolic or a generator) appearing in ``R`` which names the output.
+    * ``R`` -- A rational function in $\mathbb{Q}(t)(x_1,...,x_n)$, either an element of ``SymbolicRing`` or the Fraction Field over a Multivariate Polynomial Ring in variables including $t$.
+    * ``t`` -- A variable (either symbolic or a generator) appearing in `R` which names the output.
     * ``Dt`` -- A string used to name the operator for differentiation with respect to ``t``.
-    * ``reduction_order`` -- (Optional) The smallest order to start computing the modular Lairez reduction at. When ``None`` is passed in, a small order is selected
-      which is likely to give the best combination of small operator size and small runtime.
-    * ``certify`` -- If ``True``, return an operator and its verified partial certificate.
-    * ``minimize_denom_deg`` -- (Optional) Torus (monomial) change of variables lowering the 
-      denominator degree before the reduction pipeline. ``None`` (default): walk
-      only over the variables `x_i` dividing the denominator of ``R``; then the
-      output still annihilates the periods of ``R`` over all cycles (does nothing
-      when no `x_i` divides the denominator). ``True``: walk over all
-      `x_i`; the output is then only guaranteed to annihilate periods over
-      cycles in the torus `(\mathbb{C}^*)^n` (e.g. residues, diagonals,
-      constant terms). ``False``: disabled.
 
     OUTPUT:
 
-    * ``L`` -- An element of the differential ``OreAlgebra`` in ``t`` and ``Dt``
-      that annihilates the specified periods of ``R``; without
-      ``ore_algebra``, an element of Sage's ``OrePolynomialRing`` over ``QQ[t]``.
-    * If ``certify=True``, return ``(L, cert)`` instead, where ``cert`` is a
-      verified :class:`~sage_periods.certificates.PeriodCertificate` for ``L``.
-
+    * ``L`` -- An element of the differential ``OreAlgebra`` in ``t`` and ``Dt`` that 
+    annihilates the residue of ``R`` with respect to $x_1,...,x_n$ or, if ``ore_algebra`` 
+    is not available, an element of the ``OrePolynomialRing`` over ``QQ[t]`` with derivation symbol ``Dt``
 
     EXAMPLES:
 
     Computing a period annihilator for a typical example.
 
-    ::
-
-            sage: from sage_periods import compute_period_annihilator, verify_certificate
-            sage: t, x, y = var('t x y')
+            sage: var('t x y')
             sage: F = (1+y*x+t)/(1-x*t+x/y)
             sage: compute_period_annihilator(F,t,'Dt')
             (t^4 + t^3 + 3*t)*Dt + t^3 + 2*t^2 + 12
 
     The result may change significantly depending on which variable is treated as the paramater.
 
-    ::
-
             sage: compute_period_annihilator(F,x,'Dx')
             x*Dx + 1
 
-    Another example, taken from [Lairez16]_.
-
-    ::
+    Another example, taken from Lairez 2016.
 
             sage: # Apery example 
-            sage: w, z, t = var('w z t')
+            sage: var('w z t')
             sage: F = 1/(1-(1-x*y)*z-t*x*y*z*(1-x)*(1-y)*(1-z))
             sage: compute_period_annihilator(F,t,'Dt')
             (t^8 - 257551/5980*t^7 + 434946/1495*t^6 + 374641/598*t^5 - 528511/1495*t^4 + 58941/5980*t^3)*Dt^4 + (170/13*t^7 - 2993981/5980*t^6 + 5837574/1495*t^5 + 8354793/2990*t^4 - 3626052/1495*t^3 + 54575/1196*t^2)*Dt^3 + (565/13*t^6 - 8477641/5980*t^5 + 68078253/5980*t^4 - 4844873/5980*t^3 - 20736217/5980*t^2 + 6549/230*t)*Dt^2 + (475/13*t^5 - 2841061/2990*t^4 + 10195067/1495*t^3 - 92604/23*t^2 - 15836/23*t - 2183/598)*Dt + 53/13*t^4 - 223701/2990*t^3 + 864791/2990*t^2 - 815887/2990*t + 10915/598
 
-    Certification returns the operator and a certificate. A reduction order
-    can be selected explicitly, and denominator preprocessing can be disabled 
-    -- it's enabled by default. All three of these flags are independent of
-    one another.
+    If the ``ore_algebra`` package is not installed, a warning will be displayed
+    and results will be returned as an ``OrePolynomial`` in ``t`` and ``Dt``:
 
-    ::
+            sage: from sage_periods import compute_period_annihilator
+            sage: var('t x y')
+            sage: F = 1/(1-x-y-x*y**3)
+            sage: L = compute_period_annihilator(F,x,'Dx')
+            sage: L
+            Warning: 'ore_algebra' is not installed. Operators will be output as dense univariate OrePolynomials in Q[t][Dt]. Some features may be disabled.
+            (x^5 - 7/3*x^4 + 5/3*x^3 - 5/27*x^2 - 4/81*x)*Dx^2 + (4*x^4 - 20/3*x^3 + 10/3*x^2 - 20/27*x - 2/81)*Dx + 2*x^3 - 2*x^2 + 2/3*x - 2/27
+            sage: L.parent()
+            Ore Polynomial Ring in Dx over Univariate Polynomial Ring in x over Rational Field twisted by d/dx
 
-            sage: from sage_periods import verify_certificate
-            sage: G = 1/(1-t*x*y)
-            sage: L, cert = compute_period_annihilator(G, t, 'Dt',
-            ....:     reduction_order=1, minimize_denom_deg=False, certify=True)
-            sage: verify_certificate(cert)
-            True
-
-    A parameter-only rational function is its own zero-dimensional period.
-
-    ::
-
-            sage: s = SR.var('s')
-            sage: compute_period_annihilator(s, s, 'Ds')
-            s*Ds - 1
-            sage: L, cert = compute_period_annihilator(s, s, 'Ds',
-            ....:     reduction_order=1, certify=True)
-            sage: verify_certificate(cert)
-            True
-            sage: compute_period_annihilator(SR(0), s, 'Ds')
-            1
-
-    Without ``ore_algebra``, the operator is a Sage ``OrePolynomial``. The
-    import warning appears once when starting a session without that package:
-
-    ::
-
-        sage: from sage_periods import compute_period_annihilator
-        Warning: 'ore_algebra' is not installed. Operators will be output as dense univariate OrePolynomials in Q[t][Dt]. Some features may be disabled.
-        sage: var('t x y')
-        sage: F = 1/(1-x-y-x*y**3)
-        sage: L = compute_period_annihilator(F,x,'Dx')
-        sage: L
-        (x^5 - 7/3*x^4 + 5/3*x^3 - 5/27*x^2 - 4/81*x)*Dx^2 + (4*x^4 - 20/3*x^3 + 10/3*x^2 - 20/27*x - 2/81)*Dx + 2*x^3 - 2*x^2 + 2/3*x - 2/27
-        sage: L.parent()
-        Ore Polynomial Ring in Dx over Univariate Polynomial Ring in x over Rational Field twisted by d/dx
-
-    .. WARNING::
-
-        Sage's ``OrePolynomial`` does not reliably apply a differential
-        operator when called on a polynomial, such as ``L(x^2 + 2*x - 3)``,
-        among other limitations.
-        
-        Our package's method for minimization also requires ``OreAlgebra``, hence why we strongly recommend it.
-
-
-
-
-    .. NOTE::
-
-        In the case where `R` and `t` are elements of a ``FractionField``, this function will create ``SymbolicRing`` variables corresponding to
-        the variables of `R` and `t`. But these symbolic variables may be shadowed by their fraction field counterparts.
+    !!! warning
+    
+        In particular, ``OrePolynomial`` has no reliable built-in for "evaluating" on elements of the base ring. For instance, calling ``L(t^2 + 2*t - 3)`` will not apply ``L`` to the polynomial ``t^2 + 2*t - 3``, even if both objects are in the right rings. It will instead return an error.
+        This is one of several limitations of the ``OrePolynomialRing`` class, hence why we recommend ``OreAlgebra``.
 
     """
-
     verbose(f"Computing operator annihilating residue of {R}", level=1)
     
     '''
@@ -436,40 +244,48 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
         * Collect all algebraic irrational coefficients found in R and build a finite algebraic extension over QQ, 
         then use this to make K.
     '''
-
-    # If we've passed in a non-SR R, verify assumptions on it, then put into SR.
-    t_name = str(t)
-    if R.parent() != SR:
-        assert t in R.parent().gens(), "t must be a generator of the parent ring of R."
-        R = SR(R)
-    else:
-        if R.parent() == SR:
-            assert t.parent() == SR, "If R is symbolic, then t must be a symbolic ring element as well."
-    vari = [v for v in R.variables() if v != t]
     
-    # Check that coefficients of R are rational.
-    assert _has_rational_coefficients(R), "The coefficients of ``R`` must be in ``QQ``. Algebraic coefficients to be added in a future release."
-
-    # Edge case: if R is "parameter-only", i.e. period at a point, it should return itself.
-    # (Non-certified branch below)
-    if not vari and certify:
-        u = SR.temp_var()
-        try:
-            return compute_period_annihilator(
-                R/u if R else u, t, Dt, reduction_order=reduction_order,
-                certify=True, minimize_denom_deg=minimize_denom_deg)
-        finally:
-            SR.cleanup_var(u)
-
-    # Define base field and set up variables
-    F = QQ  # TODO: Add Possiblity of working over algebraically defined coefficients.
-    K = PolynomialRing(F,t_name).fraction_field()
+    # If we're passed in a non-SR R, verify assumptions on it, then put us into the symbolic ring.
+    # Laziness
+    if R.parent() != SR:
+        assert t in R.parent().gens(), "t must be a generator of the parent of R."
+        sym_vari = [var(sym) for sym in [ str(x) for x in R.parent().gens() if x != t]]
+        t = var(str(t))
+        R = SR(R)
+    
+    # Define base field and set up variables in Sage
+    F = QQ  
+    K = PolynomialRing(F,t).fraction_field()
+    t_symbolic = t
     t = K.gen()
+    vari = sorted((set(R.numerator().variables()) | set(R.denominator().variables())) - {t_symbolic},key=str)
 
-    # Build OreAlgebra object over F[t] (if possible)
+    # Introduce homogenizing variable
+    extra_var = var('extra_var')
+    if extra_var in vari:
+        raise Exception("Please pick a different variable name. Can't use extra_var in input R, since it's reserved for homogenization.")
+    A = PolynomialRing(K,vari+[extra_var],len(vari)+1, order="degrevlex")
+    B = A.fraction_field()
+
+    # Cast R into B; free symbolic variables, if we created them.
+    if R.parent() != SR:
+        reset(str(t_symbolic))
+        for x in sym_vari:
+            reset(str(x))
+        R = B(R)
+    else:
+        R = B(R)
+    
+    # Prepare our rational function
+    Fhom = compute_homogenization(R)
+    a,f,q = compute_prepared_fraction(Fhom)
+    verbose(f"The prepared fraction has the form (a,f,q) = {(a,f,q)}",level=1)
+
+    # Build OreAlgebra object associated with this ring (if possible)
+    # First, "recast" A as the poly ring in t over F[x_0,...,x_n]
     _A_iso = PolynomialRing(F,t)
     _t_iso = _A_iso.gen()
-
+    
     # Now build the correct structure with t as the variable and Dt acting on it
     if _is_ore_algebra_installed:
         Alg = OreAlgebra(_A_iso, (Dt, lambda p: p,
@@ -480,89 +296,25 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
         Alg = OrePolynomialRing(_A_iso, _A_iso.derivation(), Dt)
         Dt = Alg.gen()
 
-    if not vari:
-        R = K(R)
-        if not R:
-            return Alg.one()
-        Rprime = R.derivative(t)
-        denom = lcm(R.denominator(), Rprime.denominator())
-        return Alg(_A_iso(denom*R))*Dt - Alg(_A_iso(denom*Rprime))
-
-    # Introduce homogenizing variable
-    extra_var = SR.temp_var()
-    A = PolynomialRing(K,vari+[extra_var],len(vari)+1, order="degrevlex")
-    B = A.fraction_field()
-
-    # Cast R into B
-    R = B(R)
-
-    # Torus (monomial) change of variables lowering the denominator degree
-    if minimize_denom_deg is not False and not R.is_zero():
-        xgens = list(B.gens())[:-1]  # exclude the homogenization variable
-        if minimize_denom_deg is None:
-            # Auto: walk only over the x_i dividing the reduced denominator.
-            den_exps = R.denominator().exponents()
-            xgens = [x for k, x in enumerate(xgens) if all(e[k] > 0 for e in den_exps)]
-        if xgens:
-            R = minimize_denominator_degree(R, xgens)
-    
-    # Prepare our rational function
-    Fhom = compute_homogenization(R)
-    a,f,q = compute_prepared_fraction(Fhom)
-    verbose(f"The prepared fraction has the form (a,f,q) = {(a,f,q)}",level=1)
-
     verbose("Starting to compute Picard-Fuchs operator using evaluation-interpolation.",level=1)
 
-    # Choose the reduction order.  If the user passed r=1, start there.
-    # If none passed, probe r = 1 and r = 2 modulo one prime
-    # and start at whichever produces the operator of smaller order, 
-    # if both execution times are under 30 seconds.
-    # Else, pick whichever one is faster.
-    coefficient_data = _prepare_coefficient_data(a, f)
-    seed = {}
-    degree_hint = None
-    profile = ProfileData()
-    if reduction_order is None:
-        verbose("Choosing the reduction order by probing modulo one prime.",level=1)
-        # NOTE: This function modifies profile in place
-        r, seed, degree_hint = probe_reduction_order(a, f, profile=profile, coefficient_data=coefficient_data)
-        verbose(f"Auto-probe selected reduction order r = {r}.",level=1)
-    else:
-        r = Integer(reduction_order)
-        assert r >= 1, "reduction_order must be a positive integer."
-
-    # Run a modular algorithm to compute L mod p. If no relations are found, r will be increased.
+    # Start with parameter r=1 and run a modular algorithm to compute L mod p. If no relations are found, r will be increased.
     # If the denominator of R defines a smooth variety, the algorithm is guaranteed to terminate with r=1. In general the algorithm
     # will terminate, but the smallest value of r guaranteed to make it stop is still an open problem.
+    r = 1
     deq = None
     while not deq:
         verbose("    r: " + str(r),level=1)
         try:
             ### Run the modular algorithm, with fixed r ###
-            # Incremental CRT accumulator for the modular operators, keyed by operator shape
-            # (so degenerate primes sit in minority classes instead of being discarded).
-            # Start from the probe's operator (if any): it was computed at this same r,
-            # so is valid.
-            lifter = CRTLifter()
-            Lp_coeffs_dict = set() if certify else set(seed) # When certifying, we can't include a seed because it throws off later computations.
-            # Certify mode keeps the seed's operator shape only, to vet the probe's profile.
-            seed_shapes = {}
-            for sp, sc in seed.items():
-                try:
-                    sshape, sints = operator_residues(sc)
-                except BadPrimeError:
-                    continue
-                if certify:
-                    seed_shapes[sp] = sshape
-                else:
-                    lifter.fold(sp, sints, sshape)
+            # Hold coefficients for our Picard-Fuchs operator over F_p(t) in a dictionary keyed by p
+            Lp_coeffs_dict = {}
             # Store primes p which can't be used in CRT lifting
             bad_primes = [] 
             primectr = 0
 
             # Buckets for reconstructed operators (modulo many primes)
             L_recon_candidate = None
-            candidate_shape, candidate_primes = None, frozenset()
             '''
                 Notes on picking primes:
                 - Should be less than 2^31, so that we can store field elements as single int64 objects
@@ -570,7 +322,7 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
                 ``NotImplementedError: Division of multivariate polynomials over prime fields with characteristic > 2^29 is not implemented.``
                 (since we divide by RK.w_prime)
 
-                - According to [Lairez16]_, we should pick a prime much larger than e*n*N to give a high probability of not yielding a degenerate specialization.
+                - According to Lairez 2016, we should pick a prime much larger than e*n*N to give a high probability of not yielding a degenerate specialization.
                 - Here we take a lower bound that's a couple of orders of magnitude lower than our upper bound.
             '''
             p = random_prime(2**26 - 1, proof=True, lbound=2**23) # There are over 3 million primes in this interval
@@ -589,166 +341,367 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
                 # This is the only stage where it might be necessary to increase r.
                 #######################################################################################
                 try:
-                    # NOTE: This function modifies profile in place
-                    stage1 = compute_gauss_manin_connection(
-                        a, f, r, p, profile=profile, degree_hint=degree_hint,
-                        coefficient_data=coefficient_data, certify=certify)
-                    if certify:
-                        rho0, M, B, cofactors = stage1
+                    rho0, M, B = compute_gauss_manin_connection(a,f,r,p)
+                except Exception as e:
+                    if str(e) == "INCREASE_R":
+                        raise Exception("INCREASE_R")
                     else:
-                        rho0, M, B = stage1
-                except BadPrimeError:
-                    bad_primes.append(p)
-                    continue
-                except ReductionOrderTooSmallError as e:
-                    # Increase r (we're inside a try already)
-                    raise e
+                        print("Error in Stage 1 (Computing M, rho_0 and B): ")
+                        print(str(e))
+                        raise
                 
-                if degree_hint is None:
-                    if certify:
-                        flat = [c for cofactor in cofactors for c in cofactor.values()]
-                        certmat = matrix(rho0.base_ring(), len(flat), 1, flat)
-                        degree_hint = reconstruction_degree_hint(rho0, B, certmat)
-                    else:
-                        degree_hint = reconstruction_degree_hint(rho0, B)
-
                 # If we get a trivial basis, then we're done.
-                if not M:
-                    Lp_coeffs_denoms_cleared = [PolynomialRing(GF(p), str(t)).one()]
-                else:
-                    ###############################################################################################
-                    # STAGE 2: Use matrix formula for rho[i] to compute a dependency among the rho[i].
-                    # Note that compute_reductions_dependency returns ALL coeffs up to m, with cleared denominators.
-                    # (in particular this means rho[m] won't usually have 1 as its leading coeff, so our operator isn't monic.)
-                    ###############################################################################################
-                    verbose("Computing linear relation... ",level=1)
-                    try:
-                        Lp_coeffs_denoms_cleared = compute_reductions_dependency(rho0,B)
-                    except BadPrimeError:
-                        bad_primes.append(p)
-                        continue
+                if len(M) == 0 or rho0.nrows() == 0:
+                    return Alg(1)
                     
-                Lp_coeffs_dict.add(p)
+                ###############################################################################################
+                # STAGE 2: Use matrix formula for rho[i] to compute a dependency among the rho[i].
+                # Note that compute_reductions_dependency returns ALL coeffs up to m, with cleared denominators.
+                # (in particular this means rho[m] won't usually have 1 as its leading coeff, so our operator isn't monic.)
+                ###############################################################################################
+                verbose("Computing linear relation... ",level=1)
+                try:
+                    Lp_coeffs_denoms_cleared = compute_reductions_dependency(rho0,B)
+                except Exception as e:
+                    if str(e) == "BAD_PRIME":
+                        # This means we couldn't clear denoms successfully in Stage 2. Discard this prime and continue
+                        bad_primes.append(p)
+                        print("Encountered bad prime in Stage 2. p = "+str(p))
+                        continue
+                    else:
+                        print("Error in Stage 2 (Computing a dependency among the rho[i]): ")
+                        print(str(e))
+                        raise
+                
+                Lp_coeffs_dict[p] = Lp_coeffs_denoms_cleared
                 
                 # At this point, we have a list of coeffs for our forms rho[i], evaluated in F_p(t), constituting an operator L_p over F_p(t)
                 ###############################################################################################################
-                # STAGE 3:  Fold L_p into the incremental CRT accumulator, then try to lift the majority class to QQ(t).
-                # Assumes we cleared denominators at end of Stage 2 so that L_p has polynomial coefficients.
+                # STAGE 3:  Use Chinese remainder theorem to lift these coeffs a_i to QQ(t).
+                # The list of operators L_p is encoded by Lp_coeffs_dict.
+                # Assumes we cleared denominators across lists at end of Stage 2 so that Lp_coeffs_dict contains polynomials.
                 ###############################################################################################################
                 verbose(f"Found an equation of order {len(Lp_coeffs_denoms_cleared)-1} and degree {max([p.numerator().degree() for p in Lp_coeffs_denoms_cleared])}.",level=1)
                 try:
-                    shape, ints = operator_residues(Lp_coeffs_denoms_cleared)
-                except BadPrimeError:
-                    bad_primes.append(p)
-                    continue
-                if certify:
-                    # If certificates present, also fold certificate data into CRT lift.
-                    basis_sig = tuple(tuple(m.exponents(False)[0]) for m in M)
-                    supports = tuple(tuple(sorted(d)) for d in cofactors)
-                    cert_entries = list(rho0.list()) + list(B.list()) + [
-                        d[e] for d, support in zip(cofactors, supports) for e in support]
-                    cert_shape, cert_ints = ratfun_residues(cert_entries)
-                    lifter.fold(p, ints + cert_ints,
-                                (shape, basis_sig, supports, cert_shape))
-                else:
-                    lifter.fold(p, ints, shape)
-                try:
-                    # Try to lift operator and see if the result is valid, both versions (cert and not)
-                    majority_shape, values, majority_primes = lifter.lift_majority()
-                    if certify:
-                        op_shape, basis_sig, supports, cert_shape = majority_shape
-                        noperator = operator_residue_count(op_shape)
-                        L_coeffs = operator_from_lift(t, op_shape, values[:noperator])
-                        lifted_cert_entries = ratfuns_from_lift(
-                            t, cert_shape, values[noperator:])
-                        lift_result = (tuple(L_coeffs), tuple(lifted_cert_entries),
-                                       basis_sig, supports)
-                    else:
-                        L_coeffs = operator_from_lift(t, majority_shape, values)
-                        lift_result = L_coeffs
-                except NeedMorePrimesError:
-                    L_coeffs = None
-
-                # If the prime that produced our profile is not in the majority shape class
-                # (or was never folded), the profile may be degenerate too: reset it,
-                # so that it is re-recorded at the next prime.
-                # In certify mode the probe's prime is never folded, so compare its
-                # operator shape with the majority's instead of resetting unconditionally.
-                profile_ok = profile.prof_prime in lifter.majority_primes() or (
-                    profile.prof_prime in seed_shapes and lifter.classes
-                    and seed_shapes[profile.prof_prime] == lifter._majority()[0][0])
-                if profile.prof_prime is not None and not profile_ok:
-                    verbose(f"Profile prime {profile.prof_prime} is not in the majority class; resetting profile.",level=1)
-                    profile.reset()
-
-                if L_coeffs is None:
-                    # Not enough primes in the majority class to rationally reconstruct. Add more.
+                    L_coeffs = lift_operator_across_primes(t,Lp_coeffs_dict,bad_primes)
+                except Exception:
+                    # Either we pruned out too many primes in CRT, or we don't have enough to rationally reconstruct. Add more.
                     verbose("Rational reconstruction failed to lift one or more of our coefficients. Need more primes.",level=1)
                     continue
 
-                stable = (L_recon_candidate is not None and L_recon_candidate == lift_result
-                          and majority_shape == candidate_shape
-                          and candidate_primes < majority_primes)
-                if certify:
-                    # If we're certifying, don't need "stability" in our lift; just take
-                    # ...the first L that lifts successfully. 
-                    cert_operator, cert = _assemble_certificate(a, f, Alg, Dt, lift_result)
-                    if verify_certificate(cert):
-                        deq = (cert_operator, cert)
-                        break
-                    if stable:
-                        raise RuntimeError("Reconstructed partial certificate failed exact verification.")
-                    verbose("Lifted certificate does not verify yet. Need more primes.", level=1)
-                elif stable:
+                # Check to see if L_coeffs has been assigned in L_recon_buckets and if it equals this value (stability)
+                if L_recon_candidate is not None and L_recon_candidate == L_coeffs:
                     # We take this as the reconstructed operator having stabilized
                     # Break and return the operator
                     break
-                L_recon_candidate = lift_result
-                candidate_shape, candidate_primes = majority_shape, majority_primes
-
-            if not certify:
-                # Build operator then return it.
-                deq = _operator_from_coefficients(Alg, Dt, L_coeffs)
-        except ReductionOrderTooSmallError as e:
-            r += 1
-            # Reset profile and seeded operator because they belong to the previous r.
-            profile.reset()
-            seed = {}
-            degree_hint = None
-            continue
-
-    # _first_run = False
-    # free symbolic variables, return
-    SR.cleanup_var(extra_var)
+                else:
+                    L_recon_candidate = L_coeffs
+                    continue
+            
+        
+            # Build operator then return it.
+            m = len(L_coeffs)
+            deq = Alg(L_coeffs[m-1]*Dt**(m-1) - sum([L_coeffs[k]*(Dt**k) for k in range(m-1)]))
+        except Exception as e:
+            # If our r is too low
+            if str(e) == "INCREASE_R":
+                r += 1
+                continue
+            else:
+                print("Error in main r-loop:")
+                print(str(e))
+                raise
     return deq
+    
+
+def compute_homogenization(R, k=None, t = None, homog_var = None):
+    r"""
+    Return the homogenization of a rational function.
+
+    INPUT:
+
+    * ``R`` -- An element of the SymbolicRing or an element of $F(t)(x_1,...,x_n)$ where
+        $F$ is an algebraic extension of $\mathbb{Q}$.
+    * ``k`` -- (Optional) An integer specifying the degree in which to homogenize ``R``. If not
+        provided, ``k`` is taken to be $-n-1$, where $n$ is the
+        number of variables appearing in ``R`` other than the parameter ``t``.
+    * ``t`` -- (Optional) An element of the ``SymbolicRing`` defining the parameter when ``R`` is symbolic.
+    * ``homog_var`` -- (Optional) If provided, this is the variable used to homogenize.
+        If ``R`` is symbolic, this variable should not appear in ``R``. Unused if ``R`` is an element of $F(t)(x_1,...,x_n)$,
+        where homogenization occurs with respect to the last generator of the ring.
+
+    ASSUMPTIONS:
+
+    * ``t`` is not ``homog_var`` if ``R`` is symbolic.
+    * Homogenizing variable is the *last* variable to appear in ``R.parent().gens()`` if ``R`` is not symbolic. 
+
+    OUTPUT:
+
+    * The homogenization of ``R(t)`` in degree ``k`` with homogenizing variable ``homog_var``.
+      Concretely, if $R = R(x_1, ..., x_n, t)$ and ``homog_var = h``, then the result is 
+      $h^k R(x_1/h, ..., x_n/h)$. If ``R`` is symbolic, then so is the output.
+
+    EXAMPLES:
+
+    If the input *is* symbolic, you must pass in the parameter and homogenization variable.
+
+            sage: var('t x y')
+            sage: F = 1/(1-t*x*y + y**2)
+            sage: compute_homogenization(F)
+            Traceback (most recent call last):
+            ...
+            AssertionError: You must provide t and homog_var if R is in the Symbolic Ring.
+
+    By default, the homogenization has degree $-n-1$
+
+            sage: var('h')
+            sage: compute_homogenization(F,t=t,homog_var=h)
+            -1/(h^3*(t*x*y/h^2 - y^2/h^2 - 1))
+
+    but you can change this by passing a value for ``k``.
+
+            sage: compute_homogenization(F,k=5,t=t,homog_var=h)
+            -h^5/(t*x*y/h^2 - y^2/h^2 - 1)
+            sage: compute_homogenization(F,k=-5,t=t,homog_var=h)
+            -1/(h^5*(t*x*y/h^2 - y^2/h^2 - 1))
+            
+    You can also pass in an element of $\mathbb{Q}(t)(x_0,...,x_n)$. Here, the parameter is extracted as the 
+    generator of the base ring and the homogenization variable is $x_n$.
+
+            sage: K = QQ[t].fraction_field()
+            sage: A = K[x,y,h].fraction_field()
+            sage: t = K.gen()
+            sage: x = A.gens()[0]
+            sage: y = A.gens()[1]
+            sage: F_frac = 1/(1-t*x*y + y**2)
+            sage: compute_homogenization(F_frac)
+            1/((-t)*x*y*h + y^2*h + h^3)
+
+    In the non-symbolic case you should not pass in values for ``t`` or ``homog_var``.
+
+            sage: compute_homogenization(F_frac,t=t,homog_var = A.gens()[2])
+            Traceback (most recent call last):
+            ...
+            AssertionError: If R is a member of a fraction field, put the homogenizing variable as last generator of R's parent ring.
+
+    """
+    assert R.parent() != SR or (t != None and homog_var != None), "You must provide t and homog_var if R is in the Symbolic Ring."
+    assert R.parent() == SR or (t == None and homog_var == None), "Only provide t and homog_var if R is in the Symbolic Ring."
+    assert not(R.parent() != SR and homog_var != None), "If R is a member of a fraction field, put the homogenizing variable as last generator of R's parent ring."
+    assert not(R.parent() == SR and homog_var in R.variables()), "If R is symbolic, then homogenizing variable can't be apart of R already."
+    if R.parent() == SR:
+        h = homog_var
+        vari = [v for v in R.variables() if v != h if v!= t]
+
+    else:
+        B = R.parent()
+        h = B.gens()[-1]
+        h_poly = B.ring().gens()[-1]
+        assert R.numerator().degree(h_poly) <= 0 and R.denominator().degree(h_poly) == 0, "Not allowed to have homogenization variable inside your function already."
+        vari = [v for v in B.gens() if v != h]
+    if( k == None):
+        k = -len(vari)-1
+    return h**k*R.subs({ x : x/h for x in vari})
 
 
-def _operator_from_coefficients(Alg, Dt, L_coeffs):
-    r"""Operator c_{m-1} Dt^{m-1} - sum_{k<m-1} c_k Dt^k from the Stage-2 relation."""
-    m = len(L_coeffs)
-    return Alg(L_coeffs[m-1]*Dt**(m-1) - sum([L_coeffs[k]*(Dt**k) for k in range(m-1)]))
+def compute_prepared_fraction(R,t = None):
+    r"""
+    Given a rational function $R$, either symbolic or in $F(t)(x_0,...,x_n)$ 
+    with $F$ a finite algebraic extension of $\mathbb{Q}$, return polynomials $a$ 
+    and $f$ and integer $q$ such that $R = a/f^q$. 
+
+    Note that $f$ and $a$ may not be coprime, but $f$ is squarefree.
+
+    INPUT:
+
+    * ``R`` -- An element of the symbolic ring or $F(t)(x_0,...,x_n)$ with $F$ 
+        a finite algebraic extension of $\mathbb{Q}$.
+    *   ``t`` -- (Optional) A symbolic variable which is the parameter of ``R``, when ``R`` is symbolic.
+
+    OUTPUT:
+
+    * A triple ``(a, f, q)`` such that ``R = a/f^q`` and ``f`` is
+      squarefree. If ``R`` is homogeneous then both ``a`` and ``f``
+      are homogeneous polynomials. If R is symbolic, then so are ``a`` and ``f``.
+
+    EXAMPLES:
+
+    If the input is symbolic, you must pass in the parameter ``t``.
+
+            sage: var('t x y')
+            sage: F = 1/(1-t*x*y + y**2)
+            sage: compute_prepared_fraction(F)
+            Traceback (most recent call last):
+            ...
+            AssertionError: If R is symbolic, please provide the parameter t.
+
+            sage: compute_prepared_fraction(F,t)
+            (-1, t*x*y - y^2 - 1, 1)
+
+    Like ``compute_homogenization``, the user is allowed to pass in an element
+    of a fraction field.
+
+            sage: var('h')
+            sage: K = QQ[t].fraction_field()
+            sage: A = K[x,y,h].fraction_field()
+            sage: t = K.gen()
+            sage: x = A.gens()[0]
+            sage: y = A.gens()[1]
+            sage: F_frac = 1/(1-t*x*y + y**2)
+            sage: compute_prepared_fraction(F_frac)
+            (-1, t*x*y - y^2 - 1, 1)
+
+    """
+    if R.parent() == SR:
+        is_symbolic = True
+    else:
+        is_symbolic = False
+    
+    assert not (not is_symbolic and t != None), "Only provide t if R is in the Symbolic Ring."
+    assert (not is_symbolic or t != None), "If R is symbolic, please provide the parameter t."
+    if is_symbolic:
+        # Need to build the fraction ring and evaluate R
+        F = QQ 
+        K = PolynomialRing(F,t).fraction_field()
+        t_symbolic = t
+        t = K.gen()
+        vari = sorted((set(R.numerator().variables()) | set(R.denominator().variables())) - {t_symbolic},key=str)
+        A = PolynomialRing(K,vari,len(vari), order="degrevlex")
+        B = A.fraction_field()
+        R = B(R)
+    else:
+        B = R.parent()
+        A = B.ring()
+
+    # Corner case: Constant R. Need this so max() doesn't throw an error.
+    if R.numerator().degree() <= 0 and R.denominator().degree() == 0:
+        a = A(R)
+        f = A(1)
+        q = 1
+        if is_symbolic:
+            return SR(a), SR(f), q
+        else:
+            return a,f,q
+
+    vari = B.gens()
+    g = R.numerator()
+    h = R.denominator()
+
+    # Make f squarefree
+    h_factors = h.factor()
+    pairs = list(h_factors)
+    unit = h_factors.unit()
+    
+    q = max(e for _, e in pairs)
+    f = prod(p for p, _ in pairs)
+    a = f**q * R 
+    if is_symbolic:
+        return SR(a), SR(f), q
+    else:
+        return A(a),A(f),q
 
 
-def _assemble_certificate(a, f, Alg, Dt, lift_result):
-    r"""Build the operator and its :class:`~sage_periods.certificates.PeriodCertificate` from a certified Stage-3 lift."""
-    L_coeffs, lifted_cert_entries, basis_sig, supports = lift_result
-    # Build operator
-    deq = _operator_from_coefficients(Alg, Dt, L_coeffs)
-    nbasis = len(basis_sig)
-    Kt = a.parent().base_ring()
-    # Build rho0 and B over QQ
-    rho0_Q = list(lifted_cert_entries[:nbasis])
-    B_Q = matrix(Kt, nbasis, nbasis,
-                 list(lifted_cert_entries[nbasis:nbasis + nbasis**2]))
-    # Build beta0 and gammas
-    flat = lifted_cert_entries[nbasis + nbasis**2:]
-    reconstructed = []
-    offset = 0
-    for support in supports:
-        reconstructed.append({e: flat[offset + i] for i, e in enumerate(support)})
-        offset += len(support)
-    cert = PeriodCertificate(
-        a=a, f=f, basis_exponents=basis_sig, rho0=rho0_Q,
-        B=B_Q, beta0=reconstructed[0], gammas=reconstructed[1:],
-        operator_coefficients=list(deq.list()))
-    return deq, cert
+def compute_gauss_manin_connection(a,f,r,p):
+    r"""
+    Compute the Gauss-Manin matrix $B$ for the map defined by closing $\rho_0$ under the map $\rho \mapsto [f^\delta \rho]_r$,
+    as described in Section 7.2 of Lairez 2016. Also returns the basis for the space and the projection of $a$ into this space.
+
+    This function is typically called as a subroutine of ``compute_period_annihilator``.
+
+    INPUT:
+
+    * ``a`` -- A polynomial representing the numerator of the function under consideration.
+    * ``f`` -- A square-free polynomial representing the square-free denominator of the function under consideration.
+    * ``r`` -- Order of the reduction $[\cdot]_r$ which we compute.
+    * ``p`` -- The characteristic of the field which we evaluate ``a`` and ``f`` into to do our reductions.
+    
+    OUTPUT: 
+    
+    * $M$, $\rho_0(t)$ and $B(t)$ as described in Section 7.2 of Lairez 2016.
+
+    """
+    A = a.parent()
+    t = A.base_ring().gen()
+    bad_points = []
+
+    # Build the K = GF(p)(t) we'll need for reconstruction
+    K = PolynomialRing(GF(p),t).fraction_field()
+    F = K.base_ring() # GF(p)
+    AF = A.change_ring(F) # This should equal RK.A across all RK
+
+    # Reconstruction object for B and rho0
+    H = ReconstructionData()
+
+    # Counter for seeing if we must increase r, or if we just had bad evaluation point
+    rtoosmall = 0
+    # Counter for seeing how many points we've evaluated; useful for breaking out if we suspect a bad prime
+    uctr = 0
+    gauss_manin_helper_times = []
+
+    # Main loop
+    while True:
+        u = ZZ.random_element(1, p)   # random evaluation point
+        u_QQ = QQ(u)                  # for substitution into coefficients over QQ(t)
+        u_K  = K(u)                   # for interpolation / storage mod p
+        if u in H.points or u in bad_points:
+            continue
+        verbose("        u: "+str(u),level=1)
+
+        # Heuristically decide if we've encountered a prime that causes a
+        # degenerate specialization. If we end up running a TON of points
+        # for an example, then we label this prime as bad and break out.
+        uctr += 1
+
+        # Try evaluating f, a, f^delta into our ring. If this fails, pick a new point.
+        fdict = f.dict()
+        fdelta = A({ key: fdict[key].derivative() for key in fdict.keys()}) #f^delta
+        
+        try:
+            feval = AF(SR(f).subs({t:u_QQ}))
+            fdeltaeval = AF(SR(fdelta).subs({t:u_QQ}))
+            aeval = AF(SR(a).subs({t:u_QQ}))
+        except:
+            verbose("Evaluations of f, a, or f^delta failed. Pick a different point.",level=1)
+            bad_points.append(u)
+            continue
+            
+        # Build our RhamKoszulData object with evaluated f
+        U = RhamKoszulData(feval,r=r)
+        
+        # Run gauss_manin_helper on <fteval,[aeval]>, with our prime and r
+        try:
+            ret = gauss_manin_helper(U, fdeltaeval, [aeval], None)
+        except RuntimeError as e:
+            if str(e) == "INCREASE_R":
+                rtoosmall += 1
+                bad_points.append(u)
+                if rtoosmall >= 3:
+                    raise RuntimeError("INCREASE_R")
+                continue
+            else:
+                print("Error in compute_gauss_manin_connection: ")
+                print(str(e))
+                raise
+
+        # Extract results and add to interpolation routine. Proj is the |M| x 1 matrix expressing rho_0' in terms of M
+        basis_key = ret.ebasis #gauss_manin_helper should return a tuple of tuples of tuples
+        rho0_eval = ret.proj
+        B_prime = ret.gm
+        basis = ret.basis
+
+        # Feed to interpolation manager
+        recon_add_rat(H,(rho0_eval,B_prime),u_K,basis_key) # Both rho0 and B are matrices
+
+        # Stability is handled by recon_add_rat, we just need to check if candidate has been assigned
+        if H.candidate is not None:
+            return H.candidate[0], basis, H.candidate[1] # rho0, M, B
+        # Else, continue.
+
+
+# __all__ = [
+#     "compute_homogenization",
+#     "compute_prepared_fraction",
+#     "compute_period_annihilator",
+#     "compute_diagonal_annihilator",
+#     "compute_gauss_manin_connection"
+# ]
