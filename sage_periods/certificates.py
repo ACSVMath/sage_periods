@@ -180,7 +180,7 @@ def verify_certificate(cert):
                 e = tuple(exponents)  # (u exponent, v exponent, x exponents...)
                 components[e[1] - 1].append((e[2:], coefficient))
         denom_b = denominator_lcm(encoded.values())
-        # denom_b*denom_f*D_f(beta) = sum_i (denom_f d_i b~_i - b~_i d_i f~), with b~ = denom_b*b, f~ = denom_f*f.
+        # denom_b*denom_f*D_f(beta) = sum_i (denom_f d_i b_i - b_i d_i f), with b = denom_b*b, f = denom_f*f.
         # Build rhs
         rhs = S.zero()
         for i, terms in enumerate(components):

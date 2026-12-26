@@ -373,14 +373,13 @@ def normalize_period_arguments():
 def _init_sage_worker():
     import sage.all
 
-def probe_reduction_order(a, f, ensure_termination, ncpus=None, profile=None, coefficient_data=None):
+def probe_reduction_order(a, f, ncpus=None, profile=None, coefficient_data=None):
     r"""
     Probe reduction orders 1 and 2 for a prepared fraction.
 
     INPUT:
 
     * ``a``, ``f`` -- Prepared homogeneous numerator and denominator over `\mathbb Q(t)`.
-    * ``ensure_termination`` -- If ``True``, use exact rank checks in Stage 2.
     * ``ncpus`` -- (Optional) Accepted for compatibility; currently unused.
     * ``profile`` -- (Optional) :class:`~sage_periods.profiling.ProfileData` updated if order 2 is selected.
     * ``coefficient_data`` -- (Optional) Tables from ``_prepare_coefficient_data(a, f)``.
@@ -397,7 +396,7 @@ def probe_reduction_order(a, f, ensure_termination, ncpus=None, profile=None, co
         sage: from sage_periods.preparation import probe_reduction_order
         sage: K = PolynomialRing(QQ, 't').fraction_field()
         sage: A = PolynomialRing(K, ['x0', 'x1']); x0, x1 = A.gens()
-        sage: r, seed, hint = probe_reduction_order(A.one(), x0**2 + x1**2, True)
+        sage: r, seed, hint = probe_reduction_order(A.one(), x0**2 + x1**2)
         sage: (r, len(seed), hint)
         (1, 1, 3)
     """
@@ -412,11 +411,11 @@ def probe_reduction_order(a, f, ensure_termination, ncpus=None, profile=None, co
         with context.Pool(processes=1,initializer=_init_sage_worker) as pool_r2:
             pending_r2 = pool_r2.apply_async(
                 _probe_reduction_order_worker,
-                (a, f, 2, ensure_termination, first_prime, ProfileData(), 1, coefficient_data),
+                (a, f, 2, first_prime, ProfileData(), 1, coefficient_data),
             )
             pending_r1 = pool_r1.apply_async(
                 _probe_reduction_order_worker,
-                (a, f, 1, ensure_termination, first_prime, None, 1, coefficient_data),
+                (a, f, 1, first_prime, None, 1, coefficient_data),
             )
             try:
                 result_r2 = _probe_worker_result(pending_r2, timeout=30.0)
@@ -487,7 +486,7 @@ def _probe_worker_result(pending, timeout=None):
     raise error
 
 
-def _probe_reduction_order_helper(a, f, r, ensure_termination, first_prime=None, profile=None, ncpus=1, coefficient_data=None):
+def _probe_reduction_order_helper(a, f, r, first_prime=None, profile=None, ncpus=1, coefficient_data=None):
     r"""Compute one modular probe and its comparison score."""
     p = first_prime
     if coefficient_data is None:
@@ -509,7 +508,7 @@ def _probe_reduction_order_helper(a, f, r, ensure_termination, first_prime=None,
                 coeffs = None
                 score = (0, -1, 0, len(M), r)
             else:
-                coeffs = compute_reductions_dependency(rho0, B,ensure_termination)
+                coeffs = compute_reductions_dependency(rho0, B)
                 degrees = [
                     -1 if c == 0 else int(c.degree())
                     for c in coeffs

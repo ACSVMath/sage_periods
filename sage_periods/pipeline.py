@@ -235,7 +235,7 @@ def _extend_echelon(basis, row):
 
 
 # Stage 2
-def compute_reductions_dependency(rho0,B,ensure_termination):
+def compute_reductions_dependency(rho0,B):
     r"""
     Generates and computes a linear dependency among the `\rho_i` as described in Section 7 of [Lairez16]_.
 
@@ -249,9 +249,9 @@ def compute_reductions_dependency(rho0,B,ensure_termination):
 
     * ``rho0`` -- A Sage matrix over `GF(p)(t)` representing the reconstructed class `\rho_0(t)` in the basis `M`.
     * ``B`` -- A square Sage matrix over `GF(p)(t)` representing the connection action on that basis.
-    * ``ensure_termination`` -- If ``True``, calculate ranks exactly over
-      `\mathbb F_p(t)`. If ``False``, specialize to `\mathbb F_p` and check rank there,
-      checking possible dependencies over `\mathbb F_p(t)`.
+
+    Ranks are checked by specializing `t` to a random point of `\mathbb F_p`; possible
+    dependencies found there are confirmed by solving exactly over `\mathbb F_p(t)`.
 
     OUTPUT:
 
@@ -270,9 +270,7 @@ def compute_reductions_dependency(rho0,B,ensure_termination):
             sage: rho0 = matrix(K, [[1]])
             sage: B = matrix(K, [[1/(t + 1)]])
             sage: # rho_1 = (t+1)^(-1) rho_0, so clearing denominators should give [1, t + 1]
-            sage: compute_reductions_dependency(rho0, B, False)
-            [1, t + 1]
-            sage: compute_reductions_dependency(rho0, B, True)
+            sage: compute_reductions_dependency(rho0, B)
             [1, t + 1]
             
     A trivial example.
@@ -283,7 +281,7 @@ def compute_reductions_dependency(rho0,B,ensure_termination):
             sage: rho0 = matrix(K, [[1]])
             sage: B = matrix(K, [[0]])
             sage: # rho_1 = 0, so we should get [0,1] as output
-            sage: compute_reductions_dependency(rho0, B, True)
+            sage: compute_reductions_dependency(rho0, B)
             [0, 1]
 
     """
@@ -314,32 +312,29 @@ def compute_reductions_dependency(rho0,B,ensure_termination):
         y = None
         independent = False
 
-        if ensure_termination:
-            M = Matrix(K, rho).transpose()
-            independent = M.rank() == m + 1
-        else:
-            try:
-                if u0 is None:
-                    u0, echelon = _draw_point_and_evaluate()
-                else:
-                    _extend_echelon(echelon, vector(F, [c(u0) for c in rho[m]]))
-            except (ZeroDivisionError, ArithmeticError):
+        # NOTE: If every possible evaluation point is a pole, the execution will get stuck here and run forever.
+        # We had added an "ensure_termination" flag to default back to exact rank instead of specialization, but
+        # since this event will almost never occur, and having the flag may mislead users into thinking the algo will terminate in a reasonable time on all inputs,
+        # we decided to delete it.
+        try:
+            if u0 is None:
                 u0, echelon = _draw_point_and_evaluate()
-            independent = len(echelon) == m + 1
+            else:
+                _extend_echelon(echelon, vector(F, [c(u0) for c in rho[m]]))
+        except (ZeroDivisionError, ArithmeticError):
+            u0, echelon = _draw_point_and_evaluate()
+        independent = len(echelon) == m + 1
 
         if not independent:
             # Possible dependency; decide exactly over GF(p)(t) by solving for
             # coefficients expressing rho_m in terms of the lower rho_k.
             try:
-                rhomat = M if ensure_termination else Matrix(K,rho).transpose()
+                rhomat = Matrix(K,rho).transpose()
                 y = rhomat[:,:m].solve_right(rho[m])
             except ValueError:
-                if not ensure_termination:
-                    # Spurious rank drop at u0: rho[m] is independent after all.
-                    independent = True
-                    u0 = None  # Rebuild all specialized rows on the next iteration.
-                else:
-                    raise ValueError("Oh no! Couldn't find dependency despite rank drop in exact case.")
+                # Spurious rank drop at u0: rho[m] is independent after all.
+                independent = True
+                u0 = None  # Rebuild all specialized rows on the next iteration.
 
         if independent:
             rho.append(vector([ fn.derivative(t)for fn in rho[m]]) + B*rho[m])

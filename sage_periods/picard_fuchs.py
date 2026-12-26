@@ -34,7 +34,7 @@ if _is_ore_algebra_installed:
 from sage.misc.verbose import verbose, set_verbose
 
 
-def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, reduction_order = None, minimize = False, certify = False, minimize_denom_deg = None, ensure_termination = False, one_sided = False):
+def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, reduction_order = None, minimize = False, certify = False, minimize_denom_deg = None, one_sided = False):
     r"""
     Given a symbolic rational function `R(x_1,...,x_d)`, compute a D-finite equation annihilating the `r`-diagonal of `R`.
 
@@ -69,8 +69,6 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
       lowering the denominator degree (see :func:`~sage_periods.picard_fuchs.compute_period_annihilator`); can
       greatly speed up computation. ``None`` (default) and ``True`` both apply it
       over all torus variables, ``False`` disables it.
-    * ``ensure_termination`` -- (Optional) Some speedups (e.g. rank specialization in Stage 2) lack termination guarantees,
-      but failure is extremely unlikely. Setting to ``True`` forces execution to fall back to slower methods with guaranteed termination.
     * ``one_sided`` -- (Optional) If ``True``, annihilate
       `\sum_{n \geq 0} f_{nr}t^n` on each torus where ``R`` has a convergent
       Laurent expansion. The current ``minimize`` routine does not support
@@ -203,8 +201,7 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
         period_input = R_normalized/u if R_normalized else u
         L = compute_period_annihilator(
             period_input, t, Dt, reduction_order=reduction_order, certify=certify,
-            minimize_denom_deg=minimize_denom_deg,
-            ensure_termination=ensure_termination)
+            minimize_denom_deg=minimize_denom_deg)
         SR.cleanup_var(u)
         return L
 
@@ -220,8 +217,7 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
         try:
             return compute_period_annihilator(
                 G, t, Dt, reduction_order=reduction_order, certify=certify,
-                minimize_denom_deg=minimize_denom_deg,
-                ensure_termination=ensure_termination)
+                minimize_denom_deg=minimize_denom_deg)
         finally:
             if _vtmp is not None:
                 SR.cleanup_var(_vtmp)
@@ -240,8 +236,7 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
 
             L, cert = compute_period_annihilator(
                 G, t, Dt, reduction_order=reduction_order, certify=True,
-                minimize_denom_deg=minimize_denom_deg,
-                ensure_termination=ensure_termination)
+                minimize_denom_deg=minimize_denom_deg)
             
             if _vtmp is not None:
                 SR.cleanup_var(_vtmp)
@@ -294,8 +289,7 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
     # Compute period operator and/or certificates
     L = compute_period_annihilator(
         G, t, Dt, reduction_order=reduction_order, certify=certify,
-        minimize_denom_deg=minimize_denom_deg,
-        ensure_termination=ensure_termination)
+        minimize_denom_deg=minimize_denom_deg)
     if certify:
         L, cert = L
 
@@ -312,7 +306,7 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
         return (L, cert) if certify else L
 
     
-def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False, minimize_denom_deg = None, ensure_termination=False):
+def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False, minimize_denom_deg = None):
     r"""
     Given a symbolic rational function `R(t,x_1,...,x_n)`, compute a D-finite equation
     annihilating the period integrals (i.e., residues) of `R` with respect to `x_1,...,x_n`.
@@ -333,8 +327,6 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
       `x_i`; the output is then only guaranteed to annihilate periods over
       cycles in the torus `(\mathbb{C}^*)^n` (e.g. residues, diagonals,
       constant terms). ``False``: disabled.
-    * ``ensure_termination`` -- (Optional) Some speedups (e.g. rank specialization in Stage 2) lack termination guarantees,
-      but failure is extremely unlikely. Setting to ``True`` forces execution to fall back to slower methods with guaranteed termination.
 
     OUTPUT:
 
@@ -465,8 +457,7 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
         try:
             return compute_period_annihilator(
                 R/u if R else u, t, Dt, reduction_order=reduction_order,
-                certify=True, minimize_denom_deg=minimize_denom_deg, 
-                ensure_termination=ensure_termination)
+                certify=True, minimize_denom_deg=minimize_denom_deg)
         finally:
             SR.cleanup_var(u)
 
@@ -534,7 +525,7 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
     if reduction_order is None:
         verbose("Choosing the reduction order by probing modulo one prime.",level=1)
         # NOTE: This function modifies profile in place
-        r, seed, degree_hint = probe_reduction_order(a, f,ensure_termination, profile=profile, coefficient_data=coefficient_data)
+        r, seed, degree_hint = probe_reduction_order(a, f, profile=profile, coefficient_data=coefficient_data)
         verbose(f"Auto-probe selected reduction order r = {r}.",level=1)
     else:
         r = Integer(reduction_order)
@@ -632,7 +623,7 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
                     ###############################################################################################
                     verbose("Computing linear relation... ",level=1)
                     try:
-                        Lp_coeffs_denoms_cleared = compute_reductions_dependency(rho0,B,ensure_termination=ensure_termination)
+                        Lp_coeffs_denoms_cleared = compute_reductions_dependency(rho0,B)
                     except BadPrimeError:
                         bad_primes.append(p)
                         continue
