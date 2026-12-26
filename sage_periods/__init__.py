@@ -10,12 +10,6 @@ import importlib.util
 spec = importlib.util.find_spec("ore_algebra")
 _is_ore_algebra_installed = spec is not None
 
-# Prevents mac-only bug relating to worker spawning in probe_reduction_order.
-# TODO: find a more elegant way to address this, later.
-import platform
-if platform.system() == 'Darwin':
-    import sage.all
-
 
 # Functions to be exported for users
 from .picard_fuchs import (
@@ -36,5 +30,3 @@ __all__ = [
     "verify_certificate",
     "get_certified_operator"
 ]
-
-# TODO for v0.2.0 and beyond: Add "minimize", for a general series guessing routine, to the user-level API
