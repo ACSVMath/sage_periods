@@ -1,6 +1,6 @@
 [project]
 name = "sage-periods"
-version = "0.1.0"
+version = "0.2.0"
 authors = [
   {name = "John Hunn Smith", email = "j47smith@uwaterloo.ca"},
   {name = "Stephen Melczer", email = "smelczer@uwaterloo.ca"},
