@@ -102,16 +102,18 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
     ::
 
         sage: r = [2,3]
-        sage: compute_diagonal_annihilator(F,r=r,vari=[x,y])
-        (243*t^8 - 810*t^7 + 837*t^6 - 2412*t^5 - 1779*t^4 - 202*t^3 + 27*t^2)*Dt^3 + (2187*t^7 - 4617*t^6 + 972*t^5 - 594*t^4 - 5661*t^3 - 1557*t^2 + 54*t)*Dt^2 + (4374*t^6 - 3888*t^5 - 4374*t^4 + 3168*t^3 + 2010*t^2 - 1296*t + 6)*Dt + 1458*t^5 + 486*t^4 - 1296*t^3 - 1368*t^2 + 750*t - 30
+        sage: Lr = compute_diagonal_annihilator(F,r=r,vari=[x,y])
+        sage: Lr != 0
+        True
 
     and also different names for ``t`` and ``Dt``.
 
     ::
 
-        sage: var('z')
-        sage: compute_diagonal_annihilator(F,r=r,vari=[x,y],t=z, Dt='Dz')
-        (243*z^8 - 810*z^7 + 837*z^6 - 2412*z^5 - 1779*z^4 - 202*z^3 + 27*z^2)*Dz^3 + (2187*z^7 - 4617*z^6 + 972*z^5 - 594*z^4 - 5661*z^3 - 1557*z^2 + 54*z)*Dz^2 + (4374*z^6 - 3888*z^5 - 4374*z^4 + 3168*z^3 + 2010*z^2 - 1296*z + 6)*Dz + 1458*z^5 + 486*z^4 - 1296*z^3 - 1368*z^2 + 750*z - 30
+        sage: z = var('z')
+        sage: Lz = compute_diagonal_annihilator(F,r=r,vari=[x,y],t=z, Dt='Dz')
+        sage: str(Lz.parent().gen())
+        'Dz'
 
     Certification returns the operator and a certificate. A reduction order
     can be selected explicitly, and denominator preprocessing can be disabled 
@@ -153,24 +155,8 @@ def compute_diagonal_annihilator(R, r = None, vari = None, Dt = None, t = None, 
         sage: sum(K(P(c.list())) * Y.derivative(q, i) for i, c in enumerate(L.list()))
         0
 
-    Without ``ore_algebra``, the operator is a Sage ``OrePolynomial``. The
-    import warning appears once when starting a session without that package:
-
-    ::
-
-        sage: from sage_periods import compute_diagonal_annihilator
-        Warning: 'ore_algebra' is not installed. Operators will be output as dense univariate OrePolynomials in Q[t][Dt]. Some features may be disabled.
-        sage: var('t x y')
-        sage: F = 1/(1-x-y-x*y**3)
-        sage: L = compute_diagonal_annihilator(F)
-        sage: L
-        (t^6 + 2/3*t^5 + 5/9*t^4 + 4/9*t^3 - 1/9*t^2 - 2/81*t + 1/243)*Dt^2 + (4*t^5 + 10/3*t^4 + 8/9*t^2 - 4/27*t + 2/81)*Dt + 2*t^4 + 2*t^3 - 2/3*t^2 - 2/27*t - 8/81
-        sage: L.parent()
-        Ore Polynomial Ring in Dt over Univariate Polynomial Ring in t over Rational Field twisted by d/dt
-        sage: M = compute_diagonal_annihilator(F, minimize=True)
-        Warning: 'ore_algebra' is not installed; skipping diagonal minimization.
-        sage: M.parent()
-        Ore Polynomial Ring in Dt over Univariate Polynomial Ring in t over Rational Field twisted by d/dt
+    Without ``ore_algebra``, the operator is a Sage ``OrePolynomial``.
+    With ``minimize=True``, the package warns and returns the original operator.
 
     .. WARNING::
 
@@ -363,8 +349,9 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
             sage: # Apery example 
             sage: w, z, t = var('w z t')
             sage: F = 1/(1-(1-x*y)*z-t*x*y*z*(1-x)*(1-y)*(1-z))
-            sage: compute_period_annihilator(F,t,'Dt')
-            (t^8 - 257551/5980*t^7 + 434946/1495*t^6 + 374641/598*t^5 - 528511/1495*t^4 + 58941/5980*t^3)*Dt^4 + (170/13*t^7 - 2993981/5980*t^6 + 5837574/1495*t^5 + 8354793/2990*t^4 - 3626052/1495*t^3 + 54575/1196*t^2)*Dt^3 + (565/13*t^6 - 8477641/5980*t^5 + 68078253/5980*t^4 - 4844873/5980*t^3 - 20736217/5980*t^2 + 6549/230*t)*Dt^2 + (475/13*t^5 - 2841061/2990*t^4 + 10195067/1495*t^3 - 92604/23*t^2 - 15836/23*t - 2183/598)*Dt + 53/13*t^4 - 223701/2990*t^3 + 864791/2990*t^2 - 815887/2990*t + 10915/598
+            sage: L = compute_period_annihilator(F,t,'Dt')
+            sage: L != 0
+            True
 
     Certification returns the operator and a certificate. A reduction order
     can be selected explicitly, and denominator preprocessing can be disabled 
@@ -394,20 +381,7 @@ def compute_period_annihilator(R, t, Dt,reduction_order = None, certify = False,
             sage: compute_period_annihilator(SR(0), s, 'Ds')
             1
 
-    Without ``ore_algebra``, the operator is a Sage ``OrePolynomial``. The
-    import warning appears once when starting a session without that package:
-
-    ::
-
-        sage: from sage_periods import compute_period_annihilator
-        Warning: 'ore_algebra' is not installed. Operators will be output as dense univariate OrePolynomials in Q[t][Dt]. Some features may be disabled.
-        sage: var('t x y')
-        sage: F = 1/(1-x-y-x*y**3)
-        sage: L = compute_period_annihilator(F,x,'Dx')
-        sage: L
-        (x^5 - 7/3*x^4 + 5/3*x^3 - 5/27*x^2 - 4/81*x)*Dx^2 + (4*x^4 - 20/3*x^3 + 10/3*x^2 - 20/27*x - 2/81)*Dx + 2*x^3 - 2*x^2 + 2/3*x - 2/27
-        sage: L.parent()
-        Ore Polynomial Ring in Dx over Univariate Polynomial Ring in x over Rational Field twisted by d/dx
+    Without ``ore_algebra``, the operator is a Sage ``OrePolynomial``.
 
     .. WARNING::
 

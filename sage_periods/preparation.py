@@ -155,8 +155,9 @@ def compute_prepared_fraction(R,t = None):
             ...
             AssertionError: If R is symbolic, please provide the parameter t.
 
-            sage: compute_prepared_fraction(F,t)
-            (-1, t*x*y - y^2 - 1, 1)
+            sage: a, f, q = compute_prepared_fraction(F,t)
+            sage: (a/f**q - F).simplify_rational()
+            0
 
     Like :func:`~sage_periods.preparation.compute_homogenization`, the user is allowed to pass in an element
     of a fraction field.
@@ -170,8 +171,9 @@ def compute_prepared_fraction(R,t = None):
             sage: x = A.gens()[0]
             sage: y = A.gens()[1]
             sage: F_frac = 1/(1-t*x*y + y**2)
-            sage: compute_prepared_fraction(F_frac)
-            (-1, t*x*y - y^2 - 1, 1)
+            sage: a, f, q = compute_prepared_fraction(F_frac)
+            sage: a/f**q == F_frac
+            True
 
     """
     if R.parent() == SR:
